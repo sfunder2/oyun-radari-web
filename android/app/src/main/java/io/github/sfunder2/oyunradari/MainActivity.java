@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Insets;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,6 +14,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -24,6 +29,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
 /** Oyun Radarı web sitesini tam ekran WebView içinde açar. */
 public class MainActivity extends Activity {
 
@@ -33,6 +40,15 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private View offline;
+    private TextView banner;
+    private SwipeRefreshLayout refresh;
+    private ConnectivityManager cm;
+    private ConnectivityManager.NetworkCallback netCallback;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    // Yenileme çakışmasını önler: devam eden bir yenileme varken yenisi başlatılmaz.
+    private boolean refreshing;
+    private boolean refreshFailed;
+    private final Runnable refreshTimeout = () -> finishRefresh(false);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +63,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
+        // Çevrimdışı önbellek: bağlantı varken normal, yokken HTTP/service worker önbelleği (son kaydedilen veriler).
+        s.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setUserAgentString(s.getUserAgentString() + " OyunRadariAndroid/" + BuildConfig.VERSION_NAME);
         CookieManager.getInstance().setAcceptCookie(true);
@@ -54,7 +72,24 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient());
-        root.addView(web, new FrameLayout.LayoutParams(
+        // Aşağı çekerek yenileme: mevcut sayfa ekranda kalır, yenileme arka planda yapılır.
+        refresh = new SwipeRefreshLayout(this);
+        refresh.setColorSchemeColors(getColor(R.color.accent));
+        refresh.setProgressBackgroundColorSchemeColor(getColor(R.color.surface));
+        // Sayfa kendi içinde yukarı kaydırılabiliyorsa çekme hareketi sayfaya bırakılır.
+        refresh.setOnChildScrollUpCallback((parent, child) -> web.getScrollY() > 0);
+        refresh.setOnRefreshListener(this::startRefresh);
+        refresh.addView(web, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        banner = buildBanner();
+        column.addView(banner, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        column.addView(refresh, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         offline = buildOfflineView();
@@ -72,6 +107,9 @@ public class MainActivity extends Activity {
         });
 
         setContentView(root);
+
+        cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        updateOnlineState(isOnline());
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
@@ -115,10 +153,26 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        updateOnlineState(isOnline());
+        netCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network n) { ui.post(() -> updateOnlineState(true)); }
+            @Override public void onLost(Network n) { ui.post(() -> updateOnlineState(isOnline())); }
+        };
+        try { cm.registerDefaultNetworkCallback(netCallback); } catch (RuntimeException ignored) { netCallback = null; }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (netCallback != null) {
+            try { cm.unregisterNetworkCallback(netCallback); } catch (RuntimeException ignored) { }
+            netCallback = null;
+        }
     }
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacks(refreshTimeout);
         web.destroy();
         super.onDestroy();
     }
@@ -141,6 +195,56 @@ public class MainActivity extends Activity {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, R.string.no_app, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private boolean isOnline() {
+        if (cm == null) cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        Network n = cm.getActiveNetwork();
+        NetworkCapabilities c = n == null ? null : cm.getNetworkCapabilities(n);
+        return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    /** Çevrimdışıyken önbellekten göstermeyi ve üstteki şeridi yönetir. */
+    private void updateOnlineState(boolean online) {
+        if (web == null || banner == null) return;
+        banner.setVisibility(online ? View.GONE : View.VISIBLE);
+        web.getSettings().setCacheMode(online ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
+    }
+
+    private void startRefresh() {
+        if (refreshing) return; // tek yenileme: çakışan istekleri yok say
+        if (!isOnline()) {
+            refresh.setRefreshing(false);
+            Toast.makeText(this, R.string.refresh_offline, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        refreshing = true;
+        refreshFailed = false;
+        web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+        String url = web.getUrl();
+        if (url == null || url.startsWith("about:")) web.loadUrl(HOME); else web.reload();
+        ui.postDelayed(refreshTimeout, 15000);
+    }
+
+    private void finishRefresh(boolean ok) {
+        ui.removeCallbacks(refreshTimeout);
+        if (!refreshing) return;
+        refreshing = false;
+        refresh.setRefreshing(false);
+        if (!ok) Toast.makeText(this, R.string.refresh_failed, Toast.LENGTH_SHORT).show();
+    }
+
+    private TextView buildBanner() {
+        float dp = getResources().getDisplayMetrics().density;
+        TextView t = new TextView(this);
+        t.setText(R.string.offline_banner);
+        t.setTextColor(getColor(R.color.ink));
+        t.setBackgroundColor(getColor(R.color.surface));
+        t.setTextSize(13);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding((int) (12 * dp), (int) (6 * dp), (int) (12 * dp), (int) (6 * dp));
+        t.setVisibility(View.GONE);
+        return t;
     }
 
     private View buildOfflineView() {
@@ -190,11 +294,24 @@ public class MainActivity extends Activity {
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (request.isForMainFrame()) offline.setVisibility(View.VISIBLE);
+            if (!request.isForMainFrame()) return;
+            if (refreshing) {
+                // Yenileme başarısız: mevcut (önbellekteki) sayfa ekranda kalır, kısa uyarı gösterilir.
+                refreshFailed = true;
+                ui.post(() -> {
+                    finishRefresh(false);
+                    web.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+                    web.reload(); // hata sayfası yerine önbellekteki sürümü geri getir
+                });
+                return;
+            }
+            offline.setVisibility(View.VISIBLE);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
+            if (refreshing) finishRefresh(!refreshFailed);
+            else updateOnlineState(isOnline());
             CookieManager.getInstance().flush();
         }
     }

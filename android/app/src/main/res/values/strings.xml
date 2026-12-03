@@ -5,4 +5,7 @@
     <string name="offline_body">Oyun Radarı fiyatları canlı çeker. İnternet bağlantını kontrol edip yeniden dene.</string>
     <string name="retry">Yeniden dene</string>
     <string name="no_app">Bu bağlantıyı açacak uygulama bulunamadı.</string>
+    <string name="offline_banner">Çevrimdışısın · son kaydedilen veriler gösteriliyor</string>
+    <string name="refresh_offline">Çevrimdışısın, yenilenemedi.</string>
+    <string name="refresh_failed">Yenilenemedi, kayıtlı veriler gösteriliyor.</string>
 </resources>
