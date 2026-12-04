@@ -47,10 +47,7 @@
 #root .simple-home:has(>.vz-dealtools)>.dealnote{order:7;margin:0!important;font-size:12px;line-height:1.5;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #root .simple-home:has(>.vz-dealtools)>.deal-list{order:8}
 
-/* Sade görünüm: bu sayfada koyu zemin üstünde okunur renkler */
-html[data-ui=sade] #root .simple-home:has(>.vz-dealtools){
-  --ink:#e8edf4;--muted:#9aa8b9;--panel:#19212c;--panel2:#202a37;--line:#2b3543;--line2:#344459;--surface:#151d27;
-  --vz-bg:#19212c;--vz-line:#2b3543;color:var(--ink)}
+/* Sade görünüm: sayfa açık temada; renkler genel jetonlardan gelir (eski koyu ada kaldırıldı, başlık ve süzgeç yazıları görünmüyordu) */
 html[data-ui=sade] #root .simple-home:has(>.vz-dealtools) .sectionheading h2,
 html[data-ui=sade] #root .simple-home:has(>.vz-dealtools) .vz-panel-title{color:var(--ink);-webkit-text-fill-color:currentColor;background:none}
 html[data-ui=sade] #root .simple-home:has(>.vz-dealtools) .viewtoggle,
@@ -64,3 +61,8 @@ html[data-ui=sade] #root .simple-home:has(>.vz-dealtools) .deal-list-row>button:
   #root .simple-home:has(>.vz-dealtools)>.simple-primary-filters{grid-template-columns:1fr 1fr}
   #root .simple-home:has(>.vz-dealtools)>.simple-primary-filters>label:first-child{grid-column:1/-1}
 }
+
+/* Sade (açık) tema: indirim listesi sabit koyu bir kart. Üzerine gelince/odakta açık yüzey jetonu uygulanıp beyaz yazıyı siliyordu; koyu kalsın */
+html[data-ui=sade] #root .simple-home:has(>.vz-dealtools) .deal-list-row:hover,
+html[data-ui=sade] #root .simple-home:has(>.vz-dealtools) .deal-list-row:focus-within,
+html[data-ui=sade] #root .simple-home:has(>.vz-dealtools) .deal-list-row:focus-visible{background-color:#202c3a}

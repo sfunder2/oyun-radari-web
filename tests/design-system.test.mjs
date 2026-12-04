@@ -68,5 +68,5 @@ test('index.html dosyaları yükler ve kontrast/yazı tercihini ilk boyamadan ö
   assert.ok(html.includes('assets/design-system-20261122.css'));
   assert.ok(html.includes('assets/design-system-20261122.js'));
   assert.ok(html.indexOf('radar-ds') < html.indexOf('design-system-20261122.css'));
-  assert.ok(html.indexOf('design-system-20261122.css') > html.indexOf('firsatlar-20261122.css'), 'son yüklenen dosya olmalı');
+  assert.ok(html.indexOf('design-system-20261122.css') > html.indexOf('firsatlar-20261204.css'), 'son yüklenen dosya olmalı');
 });
