@@ -1,4 +1,4 @@
-// Genel cila: grafikler, hareket ve çerçeve (28 Kasım 2026). genel-20261204.css ile birlikte.
+// Genel cila: grafikler, hareket ve çerçeve (28 Kasım 2026). genel-20261205.css ile birlikte.
 //  - Yığılmış harcama çubuğu: bütçe halkasının altına, halkanın kendi dilimlerinden (yeni veri yok)
 //  - Renk körü dostu mod: ısı haritası, halka ve çizgi grafikler için Okabe-Ito dizisi + desen (data-cvd, tema menüsünden)
 //  - Sayfa geçişleri: View Transitions API (destekleyen tarayıcıda; yoksa hiçbir şey olmaz)
