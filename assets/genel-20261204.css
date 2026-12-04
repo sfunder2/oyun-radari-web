@@ -67,3 +67,9 @@ svg[class*=lucide]{stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .simple-home .mo-sk-l:nth-of-type(1){grid-area:l1}
 .simple-home .mo-sk-l:nth-of-type(2){grid-area:l2}
 .simple-home .mo-sk-price{grid-area:price;width:100%;margin:0}
+
+/* ---------- Mobil: yüzen Klasik/Sade anahtarı içeriği örtmesin (form alanı, metin) ---------- */
+@media(max-width:700px){
+  .vv-modeswitch.is-float{opacity:.6;transform:scale(.88);transform-origin:right bottom;box-shadow:0 6px 18px -10px #0008;transition:opacity var(--ui-dur-2,.2s)}
+  .vv-modeswitch.is-float:hover,.vv-modeswitch.is-float:focus-within,.vv-modeswitch.is-float:active{opacity:1}
+}

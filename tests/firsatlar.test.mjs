@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../assets/firsatlar-20261122.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../assets/firsatlar-20261204.css', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const SCOPE = '.simple-home:has(>.vz-dealtools)';
 
 test('Fırsatlar düzeni index.html içinde, görsel katmanlardan sonra yüklenir', () => {
   const a = html.indexOf('visuals-20261121.css');
-  const b = html.indexOf('firsatlar-20261122.css');
+  const b = html.indexOf('firsatlar-20261204.css');
   assert.ok(a > -1 && b > a);
 });
 

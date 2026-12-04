@@ -5,7 +5,7 @@ import { CVD_PALETTE, CVD_RAMP, stackWidths } from '../assets/genel-20261128.js'
 import { luminance, contrast } from '../assets/ui-kit-20261128.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../assets/genel-20261128.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../assets/genel-20261204.css', import.meta.url), 'utf8');
 
 test('stackWidths: oranlar halka çevresine göre, toplam %100 aşmaz', () => {
   const C = 2 * Math.PI * 52;
@@ -30,7 +30,7 @@ test('CSS ve index bağları', () => {
   for (const c of CVD_RAMP.slice(0, 5)) assert.ok(css.includes(c), c);
   assert.match(css, /view-transition-name:site-header/);
   assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*::view-transition-old\(root\)/);
-  assert.ok(html.includes('assets/genel-20261128.css') && html.includes('assets/genel-20261128.js'));
+  assert.ok(html.includes('assets/genel-20261204.css') && html.includes('assets/genel-20261128.js'));
 });
 
 test('OG etiketleri, 404 sayfası ve paylaşım görseli', () => {
