@@ -70,6 +70,13 @@ svg[class*=lucide]{stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- Mobil: yüzen Klasik/Sade anahtarı içeriği örtmesin (form alanı, metin) ---------- */
 @media(max-width:700px){
-  .vv-modeswitch.is-float{opacity:.6;transform:scale(.88);transform-origin:right bottom;box-shadow:0 6px 18px -10px #0008;transition:opacity var(--ui-dur-2,.2s)}
+  .vv-modeswitch.is-float{opacity:.6;box-shadow:0 6px 18px -10px #0008;transition:opacity var(--ui-dur-2,.2s)}
   .vv-modeswitch.is-float:hover,.vv-modeswitch.is-float:focus-within,.vv-modeswitch.is-float:active{opacity:1}
 }
+
+/* ---------- Okunabilirlik tabanı: 9–10 px metinler 11 px'e çıkar (süs olmayan etiketler, sayaçlar, ipuçları) ---------- */
+body #root :is(.al-bar small,.cd-pk small,.cd-ribbon,.ux-row-meta,.tz-fc-tag,.tz-fc-kind,.dx-ring small,.rc-src,.life-countdown,.life-menu-badge,.wallet-eyebrow,
+  .radar-tag,.rc-kicker,.rc-tiles small,.sfx-toast-eyebrow,.shelftag,.deal-best-price small,.tz-range small,.vz-saved-eyebrow,.vz-tl-games small,.vz-heat-rows,.vz-heat-months){font-size:max(11px,1em)}
+body #root :is(.ux-row-meta,.life-countdown,.rc-tiles small){font-size:11px}
+body #root .filternote,body #root small.muted{font-size:max(11px,1em)}
+body #root :is(.badge-cats small,.badge-card small,.badge-progress span,.deal-score small){font-size:11px}
