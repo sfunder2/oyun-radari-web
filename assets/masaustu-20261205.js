@@ -26,15 +26,22 @@
   document.addEventListener('change',e=>{
     if(e.target!==storeSel())return;
     const g=groupOfStore(e.target.value);
-    if(g!==plat){plat=g;render();}
+    if(g!==plat){plat=g;if(cache[g]){data=cache[g];render();}else{render();load();}}
   },true);
   const ph=(im,cls,name)=>{im.onerror=()=>{const d=el('span',cls+' rd-ph',(name||'?').trim().charAt(0).toUpperCase());im.replaceWith(d)}};
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+  const cache={};
   async function load(){
-    if(data||loading)return;loading=true;
-    const call=body=>fetch(SB,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({market:'all',query_text:'',page_number:0,filter_options:{},...body})}).then(r=>r.ok?r.json():{items:[]}).then(j=>j.items||[]).catch(()=>[]);
+    if(loading)return;
+    const k=plat;
+    if(cache[k]){data=cache[k];render();return;}
+    loading=true;
+    const market=STORE_FOR[k]||'all';
+    const call=body=>fetch(SB,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({market,query_text:'',page_number:0,filter_options:{},...body})}).then(r=>r.ok?r.json():{items:[]}).then(j=>j.items||[]).catch(()=>[]);
     const [pop,deals]=await Promise.all([call({page_size:60,deals_only:false,sort_order:'score'}),call({page_size:240,deals_only:true,sort_order:'score'})]);
-    data={pop:pop.filter(x=>x.image),deals:deals.filter(x=>x.price!=null&&x.discount_percent>0)};loading=false;render();
+    cache[k]={pop:pop.filter(x=>x.image),deals:deals.filter(x=>x.price!=null&&x.discount_percent>0)};
+    loading=false;
+    if(k===plat){data=cache[k];render();}else load();
   }
   const uniq=(list)=>{const s=new Set();return list.filter(x=>{const k=x.title_key||x.name;if(s.has(k))return false;s.add(k);return true})};
   function row(x,t){
@@ -56,7 +63,7 @@
     const bar=el('div','rd-plat');bar.setAttribute('role','radiogroup');bar.setAttribute('aria-label',t.aria);
     for(const k of['all','pc','xbox','ps','switch']){
       const b=el('button','',t[k]);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(plat===k));
-      b.onclick=()=>{plat=k;render();pushToCatalog(k);};bar.append(b);
+      b.onclick=()=>{plat=k;pushToCatalog(k);if(cache[k]){data=cache[k];render();}else{render();load();}};bar.append(b);
     }
     host.append(bar);
     const pop=uniq(f(data.pop)).slice(0,5);
@@ -95,7 +102,7 @@
       const host=el('div','rd-board');host.setAttribute('aria-live','polite');
       const sel0=storeSel();if(sel0)plat=groupOfStore(sel0.value);
       cs.insertAdjacentElement('afterend',host);
-      if(data)render();else load();
+      if(cache[plat]){data=cache[plat];render();}else load();
     }
   }
   const start=()=>{sync();let s=false;new MutationObserver(()=>{if(!s){s=true;requestAnimationFrame(()=>{s=false;sync();});}}).observe(document.getElementById('root')||document.body,{childList:true,subtree:true});};
