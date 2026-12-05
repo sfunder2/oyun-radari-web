@@ -81,3 +81,5 @@ html[data-rd-accent]:not([data-ui=sade]):not([data-contrast=high]) .hs-btn.prima
  html[data-rd-hand=left] .hub-fab,html[data-rd-hand=left] .vv-modeswitch.is-float{left:12px!important;right:auto!important}
 }
 @media(forced-colors:active){html[data-rd-accent] .hs-btn.primary{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}
+
+.rd-quick-info{width:100%;font-size:12px;line-height:1.5;background:#101522dd;border-radius:8px;padding:6px 9px;box-sizing:border-box}.rd-quick-info summary{cursor:pointer;min-height:30px;display:list-item}.rd-quick-info p{margin:5px 0}.rd-quick-info a{color:#b8ceff;text-decoration:underline}
