@@ -98,3 +98,12 @@
 .rd-terminal tr[data-direction=up] .rd-terminal-delta,.rd-terminal tr[data-direction=up] svg{color:var(--ui-bad,#ff827f)}
 .rd-terminal tr[data-direction=flat] .rd-terminal-delta{color:var(--muted)}
 .rd-terminal tbody tr:last-child>*{border-bottom:0}
+
+/* Discount intelligence: preserve readable evidence labels in both themes. */
+.rd-intel{display:grid;gap:10px}
+.rd-intel>h4,.rd-intel>p{margin:0}
+.rd-intel .al-stats{margin:0}
+.rd-intel-reference{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.rd-intel-reference b{font-size:21px;font-variant-numeric:tabular-nums}
+.rd-intel-reference small{color:var(--muted)}
+.rd-intel-warning{border:1px solid var(--line);border-inline-start:3px solid #d49a33;padding:12px;border-radius:8px;line-height:1.5}
