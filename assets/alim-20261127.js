@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, discountIntelligence, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -124,9 +124,11 @@ async function lowOf(g) {
     const rows = history.map(r => ({ t: Date.parse(r.day), p: Number(r.price) })).filter(r => Number.isFinite(r.t) && Number.isFinite(r.p) && r.p > 0);
     if (rows.length < 2 || !(g.price > 0)) return { low: null, days: 0, high: null };
     const scale = g.priceTry / g.price;
-    const insights = priceInsights(history, g.priceTry, {scale});
+    const sameStore = g.raw && g.raw.platform === platOf(g) && g.platform === platOf(g) && (g.raw.currency || 'TRY') === g.currency;
+    const insights = sameStore ? priceInsights(history, g.priceTry, {scale}) : null;
+    const intelligence = sameStore ? discountIntelligence(history,{current:g.price,original:g.original}) : null;
     const days = Math.round((Date.now() - Math.min(...rows.map(r => r.t))) / DAYMS);
-    return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days, insights };
+    return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days, insights, intelligence };
   } catch { return { low: null, days: 0, high: null }; }
 }
 
@@ -828,6 +830,21 @@ function insightHtml(g,st) {
   return `<div class="al-sec"><h4>${T('Fiyat analizi · son 90 gün','Price insights · last 90 days')}</h4><p><b>${esc(states[r.state])}</b></p>${r.recentCount?`<div class="al-stats"><div><b>${esc(money(r.low))}</b><small>${T('Kayıtlı dip','Recorded low')}</small></div><div><b>${esc(money(r.median))}</b><small>${T('Ortanca','Median')}</small></div><div><b>${esc(money(r.high))}</b><small>${T('Kayıtlı zirve','Recorded high')}</small></div></div>`:''}<p class="kh-note">${T('Veri yeterliliği','Evidence quality')}: ${level} · ${r.recentCount} ${T('gün kaydı','daily records')} · ${T('Son kayıt','Last record')}: ${r.age} ${T('gün önce','days ago')}. ${T('Gelecekteki fiyatı tahmin etmez. TL karşılığı güncel kurla hesaplanır.','Not a future price prediction. TRY values use the current exchange rate.')}</p></div>`;
 }
 
+
+function intelligenceHtml(g,st){
+  const r=st.hist?.intelligence;
+  if(!r)return '';
+  const fmt=v=>v===null?'—':new Intl.NumberFormat(isEn()?'en-US':'tr-TR',{style:'currency',currency:['TRY','USD','EUR'].includes(g.currency)?g.currency:'TRY',maximumFractionDigits:2}).format(v);
+  return `<div class="al-sec rd-intel"><h4>${T('İndirim istihbaratı · 90 gün','Discount intelligence · 90 days')}</h4>
+  <div class="al-stats"><div><b>${r.drops}</b><small>${T('Gözlenen düşüş başlangıcı','Observed drop starts')}</small></div><div><b>${r.rises}</b><small>${T('Fiyat artışı','Price rises')}</small></div><div><b>${r.avgInterval===null?'—':r.avgInterval}</b><small>${T('Ort. düşüş aralığı (gün)','Avg. drop interval (days)')}</small></div></div>
+  <p class="kh-note">${T('Son düşüş','Last drop')}: ${esc(r.lastDrop||'—')} · ${r.count} ${T('gün kaydı','daily records')} · ${T('Son kayıt','Last observation')}: ${r.age} ${T('gün önce','days ago')}</p>
+  <p class="kh-note">${T('En az %10 fiyat değişimleri, en fazla üç gün aralıklı kayıtlarla ölçülür. Kampanya başlangıçları doğrulanmış değildir.','Measures changes of at least 10% between observations at most three days apart. Sale starts are not verified.')}</p>
+  ${!r.sufficient?`<p class="kh-note">${T('Döngü analizi için kayıt kapsamı yetersiz.','Insufficient coverage for cycle analysis.')}</p>`:''}
+  ${r.referenceLow!==null?`<div class="rd-intel-reference"><span>${T('Önceki 30 günün gözlenen en düşük fiyatı','Observed low over preceding 30 days')}</span><b>${esc(fmt(r.referenceLow))}</b><small>${r.referenceCount} ${T('kayıt günü; eksik günler olabilir.','recorded days; gaps may exist.')}</small></div>`:''}
+  ${r.flag?`<p class="rd-intel-warning"><b>${T('Referans fiyatı kontrol et','Check reference price')}</b> — ${T('Gösterilen eski fiyat, gözlenen dipten en az %10 yüksek ve yeni fiyat önceki dipten düşük değil. Bu tek başına yanıltıcı indirim kanıtı değildir.','The advertised former price is at least 10% above the observed low, and the new price is not below that low. This alone does not prove a misleading discount.')}</p>`:''}
+  <p class="kh-note">${T('Geçmiş gözlemler gelecek indirim tarihini garanti etmez.','Past observations do not guarantee future sale dates.')}</p></div>`;
+}
+
 function offersHtml(g, st) {
   const raws = [g.raw, ...(Array.isArray(g.raw?.offers) ? g.raw.offers : [])].filter(o => o && o.platform);
   const seen = new Set(), rows = [];
@@ -895,7 +912,7 @@ function paintDetail(m, st) {
     const anchor = m.querySelector(':scope>.kh-detail') || m.querySelector(':scope>.pricecompare');
     if (anchor) anchor.after(el); else m.append(el);
   }
-  const html = `<h3>${svg('guide', 15)} ${T('Alım rehberi', 'Buying guide')}</h3>${ownedBanner(g)}${scoreCard(g, st)}${insightHtml(g, st)}${alarmHtml(g)}${bundleHtml(g, st)}${regionalHtml(g, st)}${offersHtml(g, st)}${checkHtml(g, st)}`;
+  const html = `<h3>${svg('guide', 15)} ${T('Alım rehberi', 'Buying guide')}</h3>${ownedBanner(g)}${scoreCard(g, st)}${insightHtml(g, st)}${intelligenceHtml(g, st)}${alarmHtml(g)}${bundleHtml(g, st)}${regionalHtml(g, st)}${offersHtml(g, st)}${checkHtml(g, st)}`;
   const sig = html + (isEn() ? 'en' : 'tr');
   if (el.dataset.sig === sig) return;
   el.dataset.sig = sig;
