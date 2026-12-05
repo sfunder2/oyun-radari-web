@@ -8,6 +8,7 @@
     ['deals','◇','Fırsatlar','Deals','?section=deals'],
     ['fav','♡','İstek listesi','Wishlist','?section=fav'],
     ['calendar','▣','Takvim','Calendar','?section=calendar'],
+    ['terminal','↕','Fiyat terminali','Price terminal','?alim=terminal'],
     ['basket','⊞','Akıllı sepet','Smart basket','?alim=basket'],
     ['advisor','✧','Oyun danışmanı','Game advisor','?alim=advisor'],
     ['library','▤','Kütüphane','Library','?alim=library'],

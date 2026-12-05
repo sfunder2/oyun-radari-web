@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -676,9 +676,54 @@ async function tabAdvisor(body, alive) {
   });
 }
 
+
+async function tabTerminal(body,alive) {
+  body.innerHTML=skeleton(4);
+  // A bounded sample, not a market-wide ranking. Preserve original store identity/currency.
+  const all=(await market({sort:'score',size:50})).games;
+  if(!alive())return;
+  const unique=new Map();
+  for(const g of all){
+    const raw=g.raw, platform=platOf(g);
+    if(!g.id||g.dlc||!raw||raw.platform!==platform||g.platform!==platform||(raw.currency||'TRY')!==g.currency)continue;
+    if(!unique.has(g.id))unique.set(g.id,g);
+  }
+  const pool=[...unique.values()].slice(0,24), rows=[];
+  let missing=0,errors=0;
+  for(let i=0;i<pool.length;i+=6){
+    if(!alive())return;
+    const batch=await Promise.all(pool.slice(i,i+6).map(async g=>{
+      try{const m=terminalMovement(await priceHistory(g.id));return m?{g,m}:null;}
+      catch{return 'error';}
+    }));
+    for(const x of batch){if(x==='error')errors++;else if(x)rows.push(x);else missing++;}
+  }
+  if(!alive())return;
+  const fmt=(v,c)=>new Intl.NumberFormat(isEn()?'en-US':'tr-TR',{style:'currency',currency:['TRY','USD','EUR'].includes(c)?c:'TRY',maximumFractionDigits:2}).format(v);
+  const fresh=rows.filter(x=>x.m.age<=7);
+  const n=d=>fresh.filter(x=>x.m.direction===d).length;
+  body.innerHTML=`<p class="kh-lead">${T('Fiyat Terminali: aynı mağazadaki son iki kayıt gününün fiyatlarını karşılaştırır. Canlı borsa verisi veya 24 saatlik değişim değildir.','Price terminal compares the last two recorded days at the same store; not live quotes or a 24-hour change.')}</p>
+  <div class="al-stats"><div><b>${n('down')}</b><small>${T('Düşüş','Down')}</small></div><div><b>${n('up')}</b><small>${T('Yükseliş','Up')}</small></div><div><b>${n('flat')}</b><small>${T('Sabit','Flat')}</small></div></div>
+  <p class="kh-note">${T(`${pool.length} teklif incelendi · ${missing} yetersiz kayıt · ${errors} erişim hatası · ${rows.length-fresh.length} eski kayıt (7 günden eski).`,`${pool.length} offers checked · ${missing} insufficient · ${errors} fetch errors · ${rows.length-fresh.length} stale (over 7 days).`)}</p>
+  <label class="al-search">${T('Hareket türü','Movement')}<select data-rd-dir><option value="all">${T('Tümü (güncel kayıt)','All recent')}</option><option value="down">${T('Düşenler','Down')}</option><option value="up">${T('Yükselenler','Up')}</option><option value="flat">${T('Sabit','Flat')}</option><option value="stale">${T('Eski kayıtlar','Stale')}</option></select></label><div data-rd-results></div>`;
+  const select=body.querySelector('[data-rd-dir]'), out=body.querySelector('[data-rd-results]');
+  function paint(){
+    const d=select.value;
+    const list=(d==='stale'?rows.filter(x=>x.m.age>7):fresh.filter(x=>d==='all'||x.m.direction===d)).sort((a,b)=>Math.abs(b.m.pct??0)-Math.abs(a.m.pct??0));
+    if(!list.length){out.innerHTML=empty('Bu grupta kayıt bulunamadı.','No records in this group.');return;}
+    out.innerHTML=`<div class="rd-terminal-scroll"><table class="rd-terminal"><thead><tr><th scope="col">${T('Oyun / mağaza','Game / store')}</th><th scope="col">${T('Önceki kayıt','Previous')}</th><th scope="col">${T('Son kayıt','Latest')}</th><th scope="col">${T('Değişim','Change')}</th><th scope="col">${T('Son 14 kayıt','Last 14 records')}</th></tr></thead><tbody>${list.map(({g,m})=>{
+      const lo=Math.min(...m.spark),hi=Math.max(...m.spark);
+      const points=m.spark.map((p,i)=>`${(i*100/(m.spark.length-1)).toFixed(1)},${(hi===lo?17:30-(p-lo)/(hi-lo)*26).toFixed(1)}`).join(' ');
+      const diff=(m.change>0?'+':'')+fmt(m.change,g.currency)+(m.pct===null?'':' · '+(m.pct>0?'+':'')+m.pct.toFixed(1)+'%');
+      return `<tr data-direction="${m.direction}"><th scope="row"><b>${esc(g.name)}</b><small>${esc(g.store)}</small></th><td>${esc(fmt(m.previous,g.currency))}<small>${esc(m.previousDay)}</small></td><td>${esc(fmt(m.latest,g.currency))}<small>${esc(m.day)}</small></td><td class="rd-terminal-delta">${m.direction==='down'?'↓':m.direction==='up'?'↑':'='} ${esc(diff)}</td><td><svg viewBox="0 0 100 34" width="100" height="34" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></td></tr>`;
+    }).join('')}</tbody></table></div>`;
+  }
+  select.addEventListener('change',paint);paint();
+}
+
 // ---- Merkez penceresi ----
 const TABS = [
-  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'],
+  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['terminal', 'Fiyat terminali', 'Price terminal'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'],
   ['calendar', 'Takvim', 'Calendar'], ['spend', 'Harcama', 'Spending'], ['subs', 'Abonelik', 'Subscriptions'], ['cph', 'Saat başı', 'Per hour'], ['shared', 'Ortak liste', 'Shared list'],
 ];
 let hub = null, hubTab = 'feed', renderToken = 0, lastFocus = null;
@@ -740,7 +785,7 @@ async function renderTab() {
   const token = ++renderToken, body = hub.querySelector('.kh-body');
   const alive = () => hub && token === renderToken;
   body.scrollTop = 0;
-  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, alarms: tabAlarms, import: tabImport, library: tabLibrary, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
+  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, terminal: tabTerminal, alarms: tabAlarms, import: tabImport, library: tabLibrary, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
   try { await tabs[hubTab](body, alive); } catch { if (alive()) body.innerHTML = errorBox(); }
 }
 
