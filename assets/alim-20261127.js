@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, discountIntelligence, collectionReport, editionOptions, weeklyPlan, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, discountIntelligence, collectionReport, editionOptions, weeklyPlan, valueLeague, wishlistPriority, playerMilestones, catalogQuality, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -792,9 +792,49 @@ function tabPlanner(body){
   });
 }
 
+
+async function tabExplore(body,alive){
+  body.innerHTML=skeleton(6);
+  const games=await marketPages({deals:true,sort:'score'},3);
+  if(!alive())return;
+  const profile=tasteProfile(jget('radar-experience-v1',{}),readFavs()),owned=ownedIndex(readOwned());
+  const pool=games.filter(g=>!ownedMatch(owned,g.name)),league=valueLeague(pool,16);
+  const featured=rankForYou(pool,profile,{limit:8});
+  body.innerHTML=`<p class="kh-lead">${T('Radar dergisi · katalogdan seçilen fırsatlar. Lig puanı, 100 TL başına inceleme puanıdır; gerçek oyun kalitesi veya saat başı değer değildir.','Radar magazine · selected catalog deals. League score is review points per 100 TRY, not game quality or hourly value.')}</p>
+  <h3>${T('Sana özel oyun rafı','Your personalized shelf')}</h3><div class="kh-grid">${featured.map(x=>gameCard(x.g,{why:esc(x.m.genres.concat(x.m.tags).join(' · ')||T('Katalog fırsatı','Catalog deal'))})).join('')||empty('Uygun öneri bulunamadı.','No matching recommendations.')}</div>
+  <h3>${T('Fiyat-performans ligi','Value league')}</h3><div class="kh-grid">${league.map(g=>gameCard(g,{why:esc(T('100 TL başına puan: ','Points per 100 TRY: ')+g.value)})).join('')||empty('Veri bulunamadı.','No data.')}</div>
+  <p class="kh-note">${T('Üç katalog sayfası örneklenir.','Three catalog pages sampled.')}</p>`;
+}
+function tabPlayer(body){
+  const owned=readOwned(),progress=jget('radar-alim-progress-v1',{}),m=playerMilestones(owned,progress);
+  const profile=tasteProfile(jget('radar-experience-v1',{}),readFavs()),paused=collectionReport(owned,[],[],progress).rows.filter(x=>x.status==='paused');
+  body.innerHTML=`<section class="rd-player-card"><h3>${T('Oyuncu kimliğim','My player card')}</h3><p>${esc(profile.genres.map(genreLabel).join(' · ')||T('Tür tercihi belirlenmedi','No genre preference'))}</p><div class="al-stats"><div><b>${m.count}</b><small>${T('Koleksiyon','Collection')}</small></div><div><b>${m.finished}</b><small>${T('Bitirilen','Finished')}</small></div><div><b>${m.paused}</b><small>${T('Yarım kalan','Paused')}</small></div></div><div class="kh-chips">${m.badges.map(b=>`<span class="kh-chip">★ ${b.n} ${b.type==='finish'?T('oyun bitirildi','finished'):T('oyun koleksiyonda','owned')}</span>`).join('')}</div></section><h3>${T('Yarım kalanlara dön','Return to paused games')}</h3><ul class="al-list">${paused.map(x=>`<li class="al-item">${esc(x.name)}</li>`).join('')||'<li>—</li>'}</ul><div class="al-actions"><button type="button" class="kh-btn" data-player-plan>${T('Oyun planına git','Open planner')}</button></div>`;
+  body.querySelector('[data-player-plan]').addEventListener('click',()=>openHub('planner'));
+}
+function tabWishBudget(body,alive){
+  body.innerHTML=`<p class="kh-lead">${T('İstek listendeki oyunları güncel katalog eşleşmelerine göre bütçene sığdır. Fiyatı veya puanı bilinmeyen oyunlar dışarıda kalır.','Fit wishlist titles into your budget using matched catalog offers. Unknown prices or scores are excluded.')}</p><form class="al-box" data-wb><label>${T('Bütçe (TL)','Budget (TRY)')}<input name="budget" type="number" min="1" max="20000" step="1" value="1000" required></label><button class="kh-btn" type="submit">${T('Öncelikli liste oluştur','Build priority list')}</button></form><div data-wb-out aria-live="polite"></div>`;
+  let seq=0;
+  body.querySelector('[data-wb]').addEventListener('submit',async e=>{
+    e.preventDefault();const id=++seq,out=body.querySelector('[data-wb-out]'),budget=Number(new FormData(e.currentTarget).get('budget'));
+    const favs=readFavs().filter(f=>(f.status||'wish')==='wish').slice(0,100),quotes=[];
+    out.innerHTML=skeleton(4);
+    try{for(let i=0;i<favs.length;i+=20){if(!alive()||id!==seq)return;const r=await market({ids:favs.slice(i,i+20).map(f=>f.id),size:50});quotes.push(...r.games);}
+      if(!alive()||id!==seq)return;
+      const r=wishlistPriority(favs,quotes,budget);
+      out.innerHTML=r?.items.length?`<p class="kh-note">${T('Toplam','Total')}: ${esc(money(r.total))} · ${T('Kalan','Remaining')}: ${esc(money(r.remaining))} · ${favs.length} ${T('istek kaydı sorgulandı','wishlist entries queried')}</p><div class="kh-grid">${r.items.map(g=>gameCard(g)).join('')}</div>`:empty('Bütçeye uygun eşleşme bulunamadı.','No matching games fit the budget.');
+    }catch{if(alive()&&id===seq)out.innerHTML=errorBox();}
+  });
+}
+async function tabQuality(body,alive){
+  body.innerHTML=skeleton(3);
+  const games=(await market({size:50,sort:'score'})).games;if(!alive())return;
+  const r=catalogQuality(games),labels={image:T('Kapak yok','Missing cover'),url:T('Mağaza adresi yok','Missing store URL'),score:T('Puan yok','Missing score'),price:T('Fiyat geçersiz','Invalid price'),discount:T('İndirim geçersiz','Invalid discount')};
+  body.innerHTML=`<p class="kh-lead">${T('Katalog örnekleminde eksik alan raporu; bağlantıların çalıştığını test etmez. Yalnız normalize edilebilen kayıtlar incelenir.','Missing field report for a catalog sample; does not test link availability. Only normalized rows are inspected.')}</p><div class="al-stats"><div><b>${r.checked}</b><small>${T('İncelenen','Checked')}</small></div><div><b>${r.issues.length}</b><small>${T('Eksik / sorunlu','Incomplete / flagged')}</small></div></div><ul class="al-list">${r.issues.map(x=>`<li class="al-item"><div class="al-main"><b>${esc(x.name)}</b><small>${esc(x.flags.map(k=>labels[k]).join(' · '))}</small></div></li>`).join('')||'<li>—</li>'}</ul>`;
+}
+
 // ---- Merkez penceresi ----
 const TABS = [
-  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['terminal', 'Fiyat terminali', 'Price terminal'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'], ['collection', 'Koleksiyon Pro', 'Collection Pro'], ['editions', 'Sürümler', 'Editions'], ['planner', 'Oyun planı', 'Game planner'],
+  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['terminal', 'Fiyat terminali', 'Price terminal'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'], ['collection', 'Koleksiyon Pro', 'Collection Pro'], ['editions', 'Sürümler', 'Editions'], ['planner', 'Oyun planı', 'Game planner'], ['explore', 'Radar dergisi', 'Radar magazine'], ['player', 'Oyuncu kartı', 'Player card'], ['wishbudget', 'İstek bütçesi', 'Wishlist budget'], ['quality', 'Veri kalitesi', 'Data quality'],
   ['calendar', 'Takvim', 'Calendar'], ['spend', 'Harcama', 'Spending'], ['subs', 'Abonelik', 'Subscriptions'], ['cph', 'Saat başı', 'Per hour'], ['shared', 'Ortak liste', 'Shared list'],
 ];
 let hub = null, hubTab = 'feed', renderToken = 0, lastFocus = null;
@@ -856,7 +896,7 @@ async function renderTab() {
   const token = ++renderToken, body = hub.querySelector('.kh-body');
   const alive = () => hub && token === renderToken;
   body.scrollTop = 0;
-  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, terminal: tabTerminal, alarms: tabAlarms, import: tabImport, library: tabLibrary, collection: tabCollection, editions: tabEditions, planner: tabPlanner, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
+  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, terminal: tabTerminal, alarms: tabAlarms, import: tabImport, library: tabLibrary, collection: tabCollection, editions: tabEditions, planner: tabPlanner, explore: tabExplore, player: tabPlayer, wishbudget: tabWishBudget, quality: tabQuality, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
   try { await tabs[hubTab](body, alive); } catch { if (alive()) body.innerHTML = errorBox(); }
 }
 
