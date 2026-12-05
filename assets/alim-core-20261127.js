@@ -528,3 +528,37 @@ export function weeklyPlan(items,hours,session=1){
   }
   return out;
 }
+
+/** Value league is an explicit heuristic, never a review score. */
+export function valueLeague(games,limit=20){
+  const unique=new Map();
+  for(const g of Array.isArray(games)?games:[]){
+    if(!g||g.dlc||!finite(g.score)||g.score<0||g.score>100||!finite(g.priceTry)||g.priceTry<=0)continue;
+    const key=g.key||normTitle(g.name);if(!key)continue;
+    const old=unique.get(key);if(!old||g.priceTry<old.priceTry)unique.set(key,g);
+  }
+  return [...unique.values()].map(g=>({...g,value:r2(g.score/g.priceTry*100)})).sort((a,b)=>b.value-a.value||b.score-a.score).slice(0,limit);
+}
+export function wishlistPriority(favs,quotes,budget){
+  const ids=new Set((Array.isArray(favs)?favs:[]).filter(f=>f&&(f.status||'wish')==='wish').map(f=>f.id));
+  return budgetBasket((Array.isArray(quotes)?quotes:[]).filter(g=>ids.has(g?.id)),budget,{mode:'quality',limit:10});
+}
+export function playerMilestones(owned,progress){
+  const rows=collectionReport(owned,[],[],progress).rows;
+  const finished=rows.filter(x=>x.status==='finished').length;
+  const paused=rows.filter(x=>x.status==='paused').length;
+  return {count:rows.length,finished,paused,badges:[...([10,50,100].filter(n=>rows.length>=n).map(n=>({type:'library',n}))),...([1,5,20].filter(n=>finished>=n).map(n=>({type:'finish',n})))]};
+}
+/** Only flag missing fields, not broken links or fraudulent prices. */
+export function catalogQuality(games){
+  const rows=(Array.isArray(games)?games:[]).filter(g=>g&&typeof g.name==='string').map(g=>{
+    const flags=[];
+    if(!g.image)flags.push('image');
+    if(!g.url)flags.push('url');
+    if(!finite(g.score))flags.push('score');
+    if(!finite(g.priceTry)||g.priceTry<0)flags.push('price');
+    if(finite(g.discount)&&(g.discount<0||g.discount>100))flags.push('discount');
+    return {name:g.name,flags};
+  });
+  return {checked:rows.length,issues:rows.filter(x=>x.flags.length)};
+}
