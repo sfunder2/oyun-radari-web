@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, buyEvidence, advisorQuery, advisorRank, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, buyEvidence, advisorQuery, advisorRank, priceInsights, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -113,18 +113,20 @@ const ID_OK = /^[A-Za-z0-9_.-]{1,140}$/;
 function priceHistory(id) {
   const k = id.indexOf(':');
   const path = k < 0
-    ? ID_OK.test(id) && 'ps_price_history?select=day,price&order=day.asc&limit=400&product_id=eq.' + encodeURIComponent(id)
-    : ID_OK.test(id.slice(k + 1)) && 'offer_price_history?select=day,price&order=day.asc&limit=400&platform=eq.' + encodeURIComponent(id.slice(0, k)) + '&store_id=eq.' + encodeURIComponent(id.slice(k + 1));
+    ? ID_OK.test(id) && 'ps_price_history?select=day,price&order=day.desc&limit=400&product_id=eq.' + encodeURIComponent(id)
+    : ID_OK.test(id.slice(k + 1)) && 'offer_price_history?select=day,price&order=day.desc&limit=400&platform=eq.' + encodeURIComponent(id.slice(0, k)) + '&store_id=eq.' + encodeURIComponent(id.slice(k + 1));
   return path ? remember('h:' + id, 18e5, () => rest(path)) : Promise.resolve([]);
 }
 /** Geçmişin TL ölçeğinde en düşüğü ve kayıt süresi (gün). Para birimi çevrimi güncel fiyat oranıyla yapılır. */
 async function lowOf(g) {
   try {
-    const rows = (await priceHistory(g.id)).map(r => ({ t: Date.parse(r.day), p: Number(r.price) })).filter(r => Number.isFinite(r.t) && Number.isFinite(r.p) && r.p > 0);
+    const history = await priceHistory(g.id);
+    const rows = history.map(r => ({ t: Date.parse(r.day), p: Number(r.price) })).filter(r => Number.isFinite(r.t) && Number.isFinite(r.p) && r.p > 0);
     if (rows.length < 2 || !(g.price > 0)) return { low: null, days: 0, high: null };
     const scale = g.priceTry / g.price;
+    const insights = priceInsights(history, g.priceTry, {scale});
     const days = Math.round((Date.now() - Math.min(...rows.map(r => r.t))) / DAYMS);
-    return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days };
+    return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days, insights };
   } catch { return { low: null, days: 0, high: null }; }
 }
 
@@ -740,6 +742,15 @@ function scoreCard(g, st) {
   return `<div class="al-score" data-v="${r.verdict}"><div class="al-ring" style="--p:${r.total}"><b>${r.total}</b></div><div><b>${T('Almalı mıyım?', 'Should I buy?')} <span class="al-verdict">${esc(T(...VERDICT_TEXT[r.verdict]))}</span></b>
 <ul class="al-why">${r.parts.map(p => `<li data-good="${p.value >= 60}">${esc(T(p.tr, p.en))}</li>`).join('')}</ul><p class="kh-note">${T(`${r.known} sinyal · Veri kapsamı %${evidence.coverage}. Fiyat tahmini veya olasılık değildir.`, `${r.known} signals · Evidence coverage ${evidence.coverage}%. Not a forecast or probability.`)}</p></div></div>`;
 }
+
+function insightHtml(g,st) {
+  const r=st.hist?.insights;
+  if(!r)return '<div class="al-sec"><h4>'+T('Fiyat analizi','Price insights')+'</h4><p class="kh-note">'+T('Yeterli fiyat geçmişi yok.','Not enough price history.')+'</p></div>';
+  const states={'near-low':T('Son 90 günün kayıtlı dip fiyatına yakın','Near the recorded 90-day low'),'above-median':T('Kayıtlı ortanca fiyatın üzerinde; beklemeyi değerlendir','Above the recorded median; consider waiting'),middle:T('Kayıtlı fiyat aralığında','Within the observed price range'),stale:T('Geçmiş kayıtlar güncel değil','History is stale'),insufficient:T('Karşılaştırma için veri az','Too little evidence for comparison')};
+  const level={high:T('Yüksek','High'),medium:T('Orta','Medium'),low:T('Düşük','Low')}[r.level];
+  return `<div class="al-sec"><h4>${T('Fiyat analizi · son 90 gün','Price insights · last 90 days')}</h4><p><b>${esc(states[r.state])}</b></p>${r.recentCount?`<div class="al-stats"><div><b>${esc(money(r.low))}</b><small>${T('Kayıtlı dip','Recorded low')}</small></div><div><b>${esc(money(r.median))}</b><small>${T('Ortanca','Median')}</small></div><div><b>${esc(money(r.high))}</b><small>${T('Kayıtlı zirve','Recorded high')}</small></div></div>`:''}<p class="kh-note">${T('Veri yeterliliği','Evidence quality')}: ${level} · ${r.recentCount} ${T('gün kaydı','daily records')} · ${T('Son kayıt','Last record')}: ${r.age} ${T('gün önce','days ago')}. ${T('Gelecekteki fiyatı tahmin etmez. TL karşılığı güncel kurla hesaplanır.','Not a future price prediction. TRY values use the current exchange rate.')}</p></div>`;
+}
+
 function offersHtml(g, st) {
   const raws = [g.raw, ...(Array.isArray(g.raw?.offers) ? g.raw.offers : [])].filter(o => o && o.platform);
   const seen = new Set(), rows = [];
@@ -807,7 +818,7 @@ function paintDetail(m, st) {
     const anchor = m.querySelector(':scope>.kh-detail') || m.querySelector(':scope>.pricecompare');
     if (anchor) anchor.after(el); else m.append(el);
   }
-  const html = `<h3>${svg('guide', 15)} ${T('Alım rehberi', 'Buying guide')}</h3>${ownedBanner(g)}${scoreCard(g, st)}${alarmHtml(g)}${bundleHtml(g, st)}${regionalHtml(g, st)}${offersHtml(g, st)}${checkHtml(g, st)}`;
+  const html = `<h3>${svg('guide', 15)} ${T('Alım rehberi', 'Buying guide')}</h3>${ownedBanner(g)}${scoreCard(g, st)}${insightHtml(g, st)}${alarmHtml(g)}${bundleHtml(g, st)}${regionalHtml(g, st)}${offersHtml(g, st)}${checkHtml(g, st)}`;
   const sig = html + (isEn() ? 'en' : 'tr');
   if (el.dataset.sig === sig) return;
   el.dataset.sig = sig;
@@ -891,7 +902,7 @@ function placeMenu() {
   const sig = isEn() ? 'en' : 'tr';
   if (b.dataset.l !== sig) {
     b.dataset.l = sig;
-    b.innerHTML = `<i>${svg('guide', 20)}</i><span><b>${T('Alım rehberi', 'Buying guide')}</b><small>${T('Alarm, içe aktarma, kütüphane, takvim, harcama, abonelik', 'Alerts, import, library, calendar, spending, subscriptions')}</small></span>`;
+    b.innerHTML = `<i>${svg('guide', 20)}</i><span><b>${T('Alım rehberi', 'Buying guide')}</b><small>${T('Akıllı sepet, oyun danışmanı, alarm ve kütüphane', 'Smart basket, game advisor, alerts and library')}</small></span>`;
   }
 }
 let queued = false;

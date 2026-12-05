@@ -384,3 +384,26 @@ export function advisorRank(games, filters, {limit=12}={}) {
   }
   return [...best.values()].sort((a,b)=>(finite(b.score)?b.score:-1)-(finite(a.score)?a.score:-1)||a.priceTry-b.priceTry).slice(0,limit);
 }
+
+/** Recorded observations only, not a future price prediction. */
+export function priceInsights(rows, current, {now=Date.now(),scale=1}={}) {
+  if(!finite(current)||current<0||!finite(scale)||scale<=0)return null;
+  const byDay=new Map();
+  for(const r of Array.isArray(rows)?rows:[]){
+    const t=Date.parse(r.day),p=num(r.price);
+    if(!finite(t)||t>now||p===null||p<0)continue;
+    const day=new Date(t).toISOString().slice(0,10);
+    byDay.set(day,{t,p:p*scale});
+  }
+  const list=[...byDay.values()].sort((a,b)=>a.t-b.t);
+  if(!list.length)return null;
+  const last=list.at(-1),age=Math.floor((now-last.t)/DAY),span=Math.floor((last.t-list[0].t)/DAY);
+  const recent=list.filter(x=>x.t>=now-90*DAY);
+  if(!recent.length)return {count:list.length,age,span,level:'low',state:'stale',recentCount:0};
+  const sorted=recent.map(x=>x.p).sort((a,b)=>a-b);
+  const mid=Math.floor(sorted.length/2),median=(sorted[mid]+sorted[Math.floor((sorted.length-1)/2)])/2;
+  const low=sorted[0],high=sorted.at(-1);
+  const level=recent.length>=30&&span>=30&&age<=3?'high':recent.length>=7&&span>=14&&age<=7?'medium':'low';
+  const state=age>7?'stale':level==='low'?'insufficient':current<=low*1.005?'near-low':current>median*1.1?'above-median':'middle';
+  return {count:list.length,recentCount:recent.length,age,span,level,state,low:r2(low),high:r2(high),median:r2(median),gap:r2(current-low)};
+}
