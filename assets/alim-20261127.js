@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, discountIntelligence, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, discountIntelligence, collectionReport, editionOptions, weeklyPlan, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -125,7 +125,8 @@ async function lowOf(g) {
     if (rows.length < 2 || !(g.price > 0)) return { low: null, days: 0, high: null };
     const scale = g.priceTry / g.price;
     const sameStore = g.raw && g.raw.platform === platOf(g) && g.platform === platOf(g) && (g.raw.currency || 'TRY') === g.currency;
-    const insights = sameStore ? priceInsights(history, g.priceTry, {scale}) : null;
+    if (!sameStore) return {low:null,days:0,high:null,insights:null,intelligence:null};
+    const insights = priceInsights(history, g.priceTry, {scale});
     const intelligence = sameStore ? discountIntelligence(history,{current:g.price,original:g.original}) : null;
     const days = Math.round((Date.now() - Math.min(...rows.map(r => r.t))) / DAYMS);
     return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days, insights, intelligence };
@@ -512,6 +513,13 @@ ${purchases.length ? `<div class="al-stats"><div><b>${esc(money(r.spent))}</b><s
 <p class="kh-note">${r.change === null ? T('Önceki ayla karşılaştırma için o ayda alım yok.', 'No purchases in the previous month to compare with.') : r.change === 0 ? T('Önceki ayla aynı.', 'Same as last month.') : r.change > 0 ? T(`Önceki aydan %${r.change} fazla.`, `${r.change}% more than last month.`) : T(`Önceki aydan %${-r.change} az.`, `${-r.change}% less than last month.`)}${r.biggest ? ' ' + T(`En büyük alım: ${r.biggest.name} (${money(r.biggest.amount)}).`, `Biggest purchase: ${r.biggest.name} (${money(r.biggest.amount)}).`) : ''}</p>
 <div class="al-bars" role="img" aria-label="${T('Son 6 ay harcama', 'Spending, last 6 months')}">${r.history.map(h => `<div class="al-bar${h.month === spendMonth ? ' on' : ''}"><i style="height:${Math.max(3, Math.round((h.spent / max) * 100))}%"></i><span>${esc(h.month.slice(5))}</span><small>${h.spent ? esc(money(h.spent)) : ''}</small></div>`).join('')}</div>
 <div class="al-actions"><button type="button" class="kh-btn" data-copy>${T('Özeti kopyala', 'Copy summary')}</button><button type="button" class="kh-btn ghost" data-csv>${T('CSV indir', 'Download CSV')}</button></div>` : empty('Henüz kayıtlı alım yok. Cüzdan koçunda alım ekleyince özet burada görünür.', 'No purchases logged yet. They show up here once you add them in the Wallet coach.')}`;
+  const budgetBox=document.createElement('section');budgetBox.className='al-box';
+  budgetBox.innerHTML=`<h3>${T('Aylık harcama hedefi','Monthly spending target')}</h3><form data-rd-budget><label class="al-search">${T('Aylık limit (TL)','Monthly limit (TRY)')}<input type="number" name="cap" min="0" max="1000000" step="1" required></label><button class="kh-btn" type="submit">${T('Kaydet','Save')}</button></form><p data-rd-budget-status role="status"></p>`;
+  body.prepend(budgetBox);
+  const budgetKey='radar-alim-monthly-limit-v1',input=budgetBox.querySelector('input'),out=budgetBox.querySelector('[data-rd-budget-status]');
+  const paintBudget=()=>{const cap=Number(input.value);out.textContent=cap>0?T('Kayıtlı harcama: ','Logged spending: ')+money(r.spent)+' / '+money(cap)+' · '+(r.spent>cap?T('Limit aşıldı: ','Over limit: ')+money(r.spent-cap):T('Kalan: ','Remaining: ')+money(cap-r.spent)):T('Limit belirlenmedi.','No limit set.');};
+  input.value=String(Math.max(0,Math.min(1000000,Number(jget(budgetKey,0))||0)));paintBudget();
+  budgetBox.querySelector('form').addEventListener('submit',e=>{e.preventDefault();jset(budgetKey,Number(input.value));paintBudget();});
   body.querySelector('[data-month]').addEventListener('change', e => { spendMonth = e.target.value; tabSpend(body); });
   body.querySelector('[data-copy]')?.addEventListener('click', async () => {
     const t = T(`${mname(r.month)}: ${r.count} alım, ${money(r.spent)} harcandı, indirimle ${money(r.saved)} tasarruf.`, `${mname(r.month)}: ${r.count} purchases, ${money(r.spent)} spent, ${money(r.saved)} saved by sales.`);
@@ -723,9 +731,70 @@ async function tabTerminal(body,alive) {
   select.addEventListener('change',paint);paint();
 }
 
+
+async function tabCollection(body,alive){
+  const owned=readOwned(),purchases=readPurchases(),key='radar-alim-progress-v1';
+  let progress=jget(key,{});if(!progress||typeof progress!=='object'||Array.isArray(progress))progress={};
+  let quotes=[],checked=0,loading=false;
+  const states=[['',T('Bilinmiyor','Unknown')],['unplayed',T('Oynanmadı','Unplayed')],['playing',T('Oynanıyor','Playing')],['paused',T('Yarım kaldı','Paused')],['finished',T('Bitirildi','Finished')]];
+  body.innerHTML=`<p class="kh-lead">${T('Kütüphane kayıtları, kaydedilen harcamalar ve katalogdaki eşleşen fiyatları ayrı gösterir. Yeniden edinme tahmini satış değeri değildir.','Library records, logged spending and matched catalog prices are separate. Replacement estimate is not resale value.')}</p><div data-col-stats></div><div class="al-actions"><button type="button" class="kh-btn" data-col-load>${T('İlk 24 oyunun fiyat ve süresini sorgula','Check prices and lengths of first 24 games')}</button><button type="button" class="kh-btn ghost" data-col-view>${T('Raf / liste','Shelf / list')}</button></div><p class="kh-note" data-col-status role="status"></p><label class="al-search">${T('Koleksiyonda ara','Search collection')}<input data-col-search type="search"></label><label class="al-search">${T('Durum','Progress')}<select data-col-filter><option value="all">${T('Tümü','All')}</option>${states.map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select></label><div data-col-list></div>`;
+  let shelf=true;
+  const out=body.querySelector('[data-col-list]'),stats=body.querySelector('[data-col-stats]'),status=body.querySelector('[data-col-status]');
+  function paint(){
+    const r=collectionReport(owned,purchases,quotes,progress);
+    const measures=[[r.count,T('Kayıtlı oyun','Owned titles')],[money(r.replacement),T('Katalog fiyat toplamı','Catalog price total')+' ('+r.quoted+'/'+r.count+')'],[money(r.cost),T('Kayıtlı harcama','Logged cost')+' ('+r.logged+'/'+r.count+')'],[money(r.unplayedCost),T('Oynanmadı işaretli harcama','Marked unplayed cost')],[r.hours===null?'—':r.hours+' h',T('Tahmini toplam süre','Estimated total length')+' ('+r.timed+'/'+r.count+')'],[r.finished,T('Bitirildi','Finished')]];
+    stats.innerHTML=`<div class="al-stats">${measures.map(([v,l])=>`<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>`;
+    const q=normTitle(body.querySelector('[data-col-search]').value),filter=body.querySelector('[data-col-filter]').value;
+    const rows=r.rows.filter(x=>(!q||x.key.includes(q))&&(filter==='all'||(x.status||'')===filter)).slice(0,200);
+    out.className=shelf?'rd-collection-grid':'rd-collection-list';
+    out.innerHTML=rows.length?rows.map(x=>`<article class="rd-collection-card">${x.quote?.image&&/^https:\/\//.test(x.quote.image)?`<img src="${esc(x.quote.image)}" alt="" loading="lazy" decoding="async">`:''}<div><b>${esc(x.name)}</b><p class="kh-note">${T('Katalog','Catalog')}: ${esc(money(x.quote?.priceTry))} · ${T('Maliyet','Cost')}: ${esc(money(x.cost))} · ${x.hours===null?'—':x.hours.toFixed(1)+' h'}</p><label>${T('Oyun durumu','Play status')}<select data-progress="${esc(x.key)}">${states.map(([k,v])=>`<option value="${k}" ${k===(x.status||'')?'selected':''}>${esc(v)}</option>`).join('')}</select></label></div></article>`).join(''):empty('Kayıt yok. Önce Kütüphane bölümünden oyun ekle.','No records. Add games in Library first.');
+  }
+  out.addEventListener('change',e=>{if(!e.target.matches('[data-progress]'))return;progress={...progress,[e.target.dataset.progress]:e.target.value};jset(key,progress);paint();});
+  body.querySelector('[data-col-search]').addEventListener('input',paint);body.querySelector('[data-col-filter]').addEventListener('change',paint);
+  body.querySelector('[data-col-view]').addEventListener('click',()=>{shelf=!shelf;paint();});
+  body.querySelector('[data-col-load]').addEventListener('click',async e=>{
+    if(loading)return;loading=true;const btn=e.currentTarget;btn.disabled=true;quotes=[];checked=0;
+    try{
+      const pool=owned.slice(0,24);
+      for(let i=0;i<pool.length;i+=4){
+        if(!alive())return;
+        const batch=await Promise.all(pool.slice(i,i+4).map(async o=>{try{const r=await market({query:o.name,size:20,sort:'default'});return r.games.filter(g=>normTitle(g.name)===normTitle(o.name));}catch{return [];}}));
+        if(!alive())return;quotes.push(...batch.flat());checked+=batch.length;status.textContent=checked+'/'+pool.length;
+      }
+      const times=await ttbFor(quotes.map(g=>g.key));if(!alive())return;
+      quotes=quotes.map(g=>({...g,hours:hoursOf(times[g.key])}));paint();status.textContent=T('Sorgu tamamlandı; eşleşmeyen fiyat ve süreler bilinmiyor.','Check complete; unmatched prices and lengths are unknown.');
+    }finally{loading=false;if(alive())btn.disabled=false;}
+  });
+  paint();
+}
+
+function tabEditions(body,alive){
+  body.innerHTML=`<p class="kh-lead">${T('Oyun adını yaz; katalogdaki benzer sürümleri ve mağaza fiyatlarını karşılaştır. Paket içeriği doğrulanmadıkça aynı kabul edilmez.','Enter a title to compare named editions and store prices. Included content is not assumed identical.')}</p><form class="al-box" data-ed-form><label class="al-search">${T('Oyun adı','Game title')}<input name="title" required maxlength="140"></label><button class="kh-btn" type="submit">${T('Sürümleri karşılaştır','Compare editions')}</button></form><div data-ed-out aria-live="polite"></div>`;
+  let token=0;
+  body.querySelector('[data-ed-form]').addEventListener('submit',async e=>{
+    e.preventDefault();const title=new FormData(e.currentTarget).get('title').trim(),out=body.querySelector('[data-ed-out]'),ticket=++token;
+    out.innerHTML=skeleton(4);
+    try{const q=await market({query:baseTitle(title),size:50,sort:'default'});if(!alive()||ticket!==token)return;
+      const rows=editionOptions(title,q.games);
+      out.innerHTML=rows.length?`<div class="kh-grid">${rows.map(g=>gameCard(g,{why:esc(T('İçerik ve bölge koşullarını mağazada doğrula.','Verify content and region at the store.'))})).join('')}</div>`:empty('Eşleşen sürüm bulunamadı.','No matching editions found.');
+    }catch{if(alive()&&ticket===token)out.innerHTML=errorBox();}
+  });
+}
+
+function tabPlanner(body){
+  const items=readOwned().slice(0,50),key='radar-alim-plan-v1',saved=jget(key,{});
+  body.innerHTML=`<p class="kh-lead">${T('Oynamak istediğin oyunlara kalan süreyi kendin gir. Plan haftalık boş vaktini aşmaz.','Enter your own remaining hours for games. The plan stays within your weekly available time.')}</p><form class="al-box" data-plan><div class="al-row"><label>${T('Haftalık boş saat','Weekly hours')}<input type="number" name="hours" min=".5" max="84" step=".5" required value="${finite(saved?.hours)?Math.max(.5,Math.min(84,saved.hours)):7}"></label><label>${T('Oturum saati','Session hours')}<input type="number" name="session" min=".5" max="4" step=".5" required value="1"></label></div><div class="rd-planner-inputs">${items.map((o,i)=>`<label>${esc(o.name)}<input type="number" name="g${i}" min="0" max="1000" step=".5" placeholder="0" value="${finite(saved?.remaining?.[normTitle(o.name)])?Math.max(0,Math.min(1000,saved.remaining[normTitle(o.name)])):0}"></label>`).join('')}</div><button class="kh-btn" type="submit">${T('Haftayı planla','Plan week')}</button></form><div data-plan-out aria-live="polite"></div>`;
+  body.querySelector('[data-plan]').addEventListener('submit',e=>{
+    e.preventDefault();const d=new FormData(e.currentTarget),hours=Number(d.get('hours')),session=Number(d.get('session')),rows=items.map((o,i)=>({name:o.name,remaining:Number(d.get('g'+i))})),plan=weeklyPlan(rows,hours,session);
+    jset(key,{hours,remaining:Object.fromEntries(rows.map(x=>[normTitle(x.name),x.remaining]))});
+    const days=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(isEn()?'en-GB':'tr-TR',{weekday:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,5+i))));
+    body.querySelector('[data-plan-out]').innerHTML=plan.length?`<div class="rd-week">${days.map((day,i)=>`<section><b>${esc(day)}</b>${plan.filter(x=>x.day===i+1).map(x=>`<p>${esc(x.name)} · ${x.hours} h</p>`).join('')||'—'}</section>`).join('')}</div>`:empty('Kalan süre girilen oyun yok.','No games with remaining hours entered.');
+  });
+}
+
 // ---- Merkez penceresi ----
 const TABS = [
-  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['terminal', 'Fiyat terminali', 'Price terminal'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'],
+  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['terminal', 'Fiyat terminali', 'Price terminal'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'], ['collection', 'Koleksiyon Pro', 'Collection Pro'], ['editions', 'Sürümler', 'Editions'], ['planner', 'Oyun planı', 'Game planner'],
   ['calendar', 'Takvim', 'Calendar'], ['spend', 'Harcama', 'Spending'], ['subs', 'Abonelik', 'Subscriptions'], ['cph', 'Saat başı', 'Per hour'], ['shared', 'Ortak liste', 'Shared list'],
 ];
 let hub = null, hubTab = 'feed', renderToken = 0, lastFocus = null;
@@ -787,7 +856,7 @@ async function renderTab() {
   const token = ++renderToken, body = hub.querySelector('.kh-body');
   const alive = () => hub && token === renderToken;
   body.scrollTop = 0;
-  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, terminal: tabTerminal, alarms: tabAlarms, import: tabImport, library: tabLibrary, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
+  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, terminal: tabTerminal, alarms: tabAlarms, import: tabImport, library: tabLibrary, collection: tabCollection, editions: tabEditions, planner: tabPlanner, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
   try { await tabs[hubTab](body, alive); } catch { if (alive()) body.innerHTML = errorBox(); }
 }
 

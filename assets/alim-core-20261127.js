@@ -479,3 +479,52 @@ export function discountIntelligence(rows,{now=Date.now(),current=null,original=
     lastDrop:starts.length?new Date(starts.at(-1)).toISOString().slice(0,10):null,
     referenceLow,referenceGap,referenceCount:prior.length,flag};
 }
+
+/** Exact-name matches only: replacement estimates are not resale values.
+ * Manual progress is explicit; unknown playtime is not proof of being unplayed.
+ */
+export function collectionReport(owned,purchases,quotes=[],progress={}){
+  const library=cleanOwned(owned), prices=new Map(), costs=new Map();
+  for(const g of Array.isArray(quotes)?quotes:[]){
+    const k=normTitle(g?.name);
+    if(!k||g.dlc||!finite(g.priceTry)||g.priceTry<0)continue;
+    const prev=prices.get(k);if(!prev||g.priceTry<prev.priceTry)prices.set(k,g);
+  }
+  for(const p of Array.isArray(purchases)?purchases:[]){
+    const k=normTitle(p?.name);
+    if(!k||!finite(p.amount)||p.amount<0)continue;
+    costs.set(k,r2((costs.get(k)||0)+p.amount));
+  }
+  const rows=library.map(o=>{
+    const k=normTitle(o.name),g=prices.get(k),status=Object.prototype.hasOwnProperty.call(progress||{},k)?progress[k]:null;
+    return {...o,key:k,quote:g||null,cost:costs.has(k)?costs.get(k):null,status:['unplayed','playing','finished','paused'].includes(status)?status:null,
+      hours:finite(g?.hours)&&g.hours>0?g.hours:null};
+  });
+  const sum=(a,key)=>r2(a.reduce((s,x)=>s+(x[key]??0),0));
+  const known=rows.filter(x=>x.quote),priced=rows.filter(x=>x.cost!==null),timed=rows.filter(x=>x.hours!==null);
+  const unplayed=priced.filter(x=>x.status==='unplayed');
+  return {rows,count:rows.length,quoted:known.length,replacement:known.length?r2(known.reduce((s,x)=>s+x.quote.priceTry,0)):null,
+    logged:priced.length,cost:priced.length?sum(priced,'cost'):null,unplayedCount:unplayed.length,unplayedCost:unplayed.length?sum(unplayed,'cost'):null,
+    timed:timed.length,hours:timed.length?sum(timed,'hours'):null,finished:rows.filter(x=>x.status==='finished').length};
+}
+/** Edition names are labels, not verified included content. */
+export function editionOptions(name,games){
+  const key=baseTitle(name);if(!key)return [];
+  const unique=new Map();
+  for(const g of Array.isArray(games)?games:[]){
+    if(!g||g.dlc||baseTitle(g.name)!==key||!finite(g.priceTry)||g.priceTry<0)continue;
+    const k=normTitle(g.name)+'|'+g.platform;
+    if(!unique.has(k)||g.priceTry<unique.get(k).priceTry)unique.set(k,g);
+  }
+  return [...unique.values()].sort((a,b)=>a.priceTry-b.priceTry).slice(0,24);
+}
+/** Weekly sessions use user-confirmed remaining hours; no invented playtime. */
+export function weeklyPlan(items,hours,session=1){
+  if(!finite(hours)||hours<=0||hours>84||!finite(session)||session<.5||session>4)return [];
+  let left=Math.floor(hours*2)/2;const out=[];
+  const pool=(Array.isArray(items)?items:[]).filter(x=>x&&typeof x.name==='string'&&finite(x.remaining)&&x.remaining>0).slice(0,50).map(x=>({...x,remaining:Math.floor(x.remaining*2)/2}));
+  while(left>=.5&&out.length<168&&pool.some(x=>x.remaining>=.5)){
+    for(const x of pool){const n=Math.min(left,x.remaining,session);if(n<.5)continue;out.push({name:x.name,hours:n,day:out.length%7+1});x.remaining-=n;left-=n;if(left<.5||out.length>=168)break;}
+  }
+  return out;
+}
