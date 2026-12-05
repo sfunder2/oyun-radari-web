@@ -424,3 +424,21 @@ export function basketFilter(games,f={}) {
     (!f.turkish || g.turkish===true) &&
     (!(f.maxHours>0) || (finite(g.hours)&&g.hours>0&&g.hours<=f.maxHours)));
 }
+
+/** Compare the latest two distinct recorded days, in the original store currency.
+ * No assumption of a daily collection cadence, and no live quote or forecast.
+ */
+export function terminalMovement(rows,{now=Date.now()}={}) {
+  const byDay=new Map();
+  for(const r of Array.isArray(rows)?rows:[]){
+    if(!r||typeof r.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.day))continue;
+    const t=Date.parse(r.day),p=num(r.price);
+    if(!finite(t)||t>now||p===null||p<0)continue;
+    byDay.set(r.day,{day:r.day,t,p});
+  }
+  const list=[...byDay.values()].sort((a,b)=>b.t-a.t);
+  if(list.length<2)return null;
+  const [latest,prev]=list;
+  const change=r2(latest.p-prev.p);
+  return {latest:latest.p,previous:prev.p,day:latest.day,previousDay:prev.day,age:Math.floor((now-latest.t)/DAY),change,pct:prev.p>0?r2(change/prev.p*100):null,direction:change<0?'down':change>0?'up':'flat',spark:list.slice(0,14).reverse().map(x=>x.p)};
+}
