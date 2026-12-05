@@ -58,3 +58,6 @@
 }
 @media(min-width:1200px) and (max-width:1399px){.rd-offer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(forced-colors:active){.rd-side a[aria-current=page]{outline:2px solid Highlight}.rd-offer{border:1px solid CanvasText}}
+
+.dx-ptable .rd-store-action{display:none}
+@media(min-width:1200px){html[data-rd-desktop] .dx-ptable .rd-store-action{display:table-cell}html[data-rd-desktop] .dx-ptable a.rd-store-button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 12px;border-radius:9px;color:#152036;background:#9ebcff;text-decoration:none;font-size:12px;font-weight:800;white-space:normal}html[data-rd-desktop] .dx-ptable a.rd-store-button:focus-visible{outline:2px solid white;outline-offset:2px}}
