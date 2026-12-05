@@ -8,15 +8,15 @@ Bu liste son 50 öneriyi izler. Kodlandı = ilgili geliştirme kaynakta var, can
 | 2 | Kişisel oyun rafları | Kısmi: kişisel raf ve koleksiyon rafı |
 | 3 | Haftanın oyunları dergisi | Kısmi: Radar dergisi; haftalık editoryal içerik yok |
 | 4 | Finans terminali fiyat şeridi | Kısmi: kayıt bazlı terminal, canlı şerit yok |
-| 5 | Hızlı bilgi penceresi | Açık |
+| 5 | Hızlı bilgi penceresi | Kodlandı: masaüstü fırsat kartlarında açılır bilgi |
 | 6 | Özel renk temaları | Kısmi: üç hazır vurgu rengi, serbest renk seçimi yok |
 | 7 | Steam Deck düzeni | Kısmi: büyük ekran/kart modu; Steam Deck cihaz testi yok |
 | 8 | TV ve kumanda modu | Kısmi: uzak mesafe görünümü; kumanda entegrasyonu yok |
 | 9 | Dinamik günün fırsatı | Kodlandı: mevcut katalog vitrini |
 | 10 | Sanal koleksiyon rafı | Kodlandı: ilk 24 oyun için isteğe bağlı fiyat/görsel sorgusu |
 | 11 | Seri zaman çizelgesi | Açık |
-| 12 | Ülke fiyat ısı haritası | Açık |
-| 13 | Fiyat grafiği indirim işaretleri | Açık |
+| 12 | Ülke fiyat ısı haritası | Kısmi: karşılaştırılabilir ülkeler için renkli fiyat bantları; coğrafi harita yok |
+| 13 | Fiyat grafiği indirim işaretleri | Kodlandı: kayıt tarihleri ve gözlenen %10 düşüş noktaları |
 | 14 | Kişisel eşleşme göstergesi | Kısmi: kişisel rafta eşleşme gerekçeleri |
 | 15 | Koleksiyon başarı rozetleri | Kodlandı: koleksiyon ve bitirme rozetleri |
 | 16 | Tür bazlı tasarım | Kısmi: mevcut tür kartları |
@@ -70,3 +70,8 @@ Bu liste son 50 öneriyi izler. Kodlandı = ilgili geliştirme kaynakta var, can
 - Radar dergisi, fiyat-performans ligi, oyuncu kartı/rozetler, istek bütçesi, veri kalitesi ve görünüm seçenekleri.
 - 29 saf fonksiyon testi JS harness ile geçti. CI ve tarayıcı sonucu ayrıca kontrol edilmeli.
 - Gerçek sosyal ağ, abonelikten çıkış uyarısı, dil ayrıntıları, çevrimdışı özellik, otomatik depo senkronizasyonu ve kaynak gerektiren diğer açık maddeler teslim edilmiş sayılmaz.
+
+## 3.7 görsel analiz
+- Fiyat geçmişi grafiği gerçek kayıt zamanlarını kullanır; 3 günü aşan boşluklar birleştirilmez.
+- Bölgesel fiyat renk bantları ve kartlarda hızlı bilgi alanı eklendi.
+- Kaynak deponun `live/README.md` belgesi, ana derlemenin yayındaki uygulamayı geri götürebileceğini belirtir. Eşitleme için kaynak depoda `node scripts/live-sync.mjs pull ../oyun-radari-web`, origins sınıflandırması, manifest ve verify/check adımları gerekir. Bu PR kaynak eşitlemesini yapmaz.
