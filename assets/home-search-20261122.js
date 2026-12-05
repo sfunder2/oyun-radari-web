@@ -504,6 +504,7 @@ if (BROWSER) {
           h('h3',null,o.name),
           h('small',null,platName(o.platform)+(o.score?' · '+T('Puan','Score')+' '+o.score:'')),
           h('div',{class:'rd-offer-price'},h('del',null,money(o.original,o.currency)),h('strong',null,money(o.price,o.currency))),
+          h('details',{class:'rd-quick-info'},h('summary',null,T('Hızlı bilgi','Quick info')),h('p',null,T('Mağaza','Store')+': '+platName(o.platform)),h('p',null,leftText(o)||T('İndirim bitişi bilinmiyor','Sale end unknown')),o.url?h('a',{href:o.url,target:'_blank',rel:'noopener noreferrer'},T('Mağazada aç','Open store')):null),
           h('button',{type:'button',class:'hs-btn primary',onclick:()=>openGame(o.name)},T('Ayrıntılar','Details')))));
     }
     sec.append(grid);return sec;
