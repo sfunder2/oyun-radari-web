@@ -12,6 +12,9 @@
     ['basket','⊞','Akıllı sepet','Smart basket','?alim=basket'],
     ['advisor','✧','Oyun danışmanı','Game advisor','?alim=advisor'],
     ['library','▤','Kütüphane','Library','?alim=library'],
+    ['collection','▥','Koleksiyon Pro','Collection Pro','?alim=collection'],
+    ['editions','▧','Sürümler','Editions','?alim=editions'],
+    ['planner','▣','Oyun planı','Game planner','?alim=planner'],
     ['feed','◎','Alım rehberi','Buying guide','?alim=feed'],
     ['profile','○','Profil','Profile','?section=profile']
   ];
