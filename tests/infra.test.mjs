@@ -17,7 +17,7 @@ test('parseDsn builds the envelope url and rejects junk', () => {
 });
 test('scrub removes emails, jwts and tokens, and url queries', () => {
   assert.ok(!scrubText('mail a.b@c.com token=abc&x=1 eyJhbGciOi.eyJzdWIi.sig').match(/a\.b@c\.com|abc&|eyJhbGciOi/));
-  assert.equal(scrubUrl('https://sfunder2.github.io/oyun-radari-web/oyun/1?q=gizli#access_token=zzz'), 'https://sfunder2.github.io/oyun-radari-web/oyun/1');
+  assert.equal(scrubUrl('https://oyunradari.com/oyun/1?q=gizli#access_token=zzz'), 'https://oyunradari.com/oyun/1');
 });
 test('error event carries no user and an envelope has three lines', () => {
   const ev = buildErrorEvent(new Error('x@y.com patladı'), { url: 'https://a.b/c?d=1', lang: 'en' }, 1000);
@@ -35,9 +35,9 @@ test('consent parse and gate', () => {
 });
 test('analytics props are filtered and routes stripped to the first segment', () => {
   assert.deepEqual(cleanProps({ ok: 1, 'Bad Key': 1, mail: 'a@b.co', host: 'x.com', t: 'tokenx' }), { ok: 1, host: 'x.com' });
-  assert.equal(routeOf('/oyun-radari-web/oyun/12345'), '/oyun'); assert.equal(routeOf('/oyun-radari-web/'), '/');
+  assert.equal(routeOf('/oyun/12345'), '/oyun'); assert.equal(routeOf('/'), '/');
   assert.equal(buildAnalyticsEvent('Bad Name', {}), null);
-  assert.equal(buildAnalyticsEvent('page_view', {}, { pathname: '/oyun-radari-web/ara', lang: 'en', device: 'mobile' }).device, 'mobile');
+  assert.equal(buildAnalyticsEvent('page_view', {}, { pathname: '/ara', lang: 'en', device: 'mobile' }).device, 'mobile');
 });
 test('privacy: banner only when something is configured and no choice made', () => {
   assert.equal(needsBanner(null, {}), false); assert.equal(needsBanner(null, { sentryDsn: 'x' }), true); assert.equal(needsBanner({ v: 1 }, { sentryDsn: 'x' }), false);

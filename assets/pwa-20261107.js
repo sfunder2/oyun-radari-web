@@ -3,7 +3,7 @@
 (function () {
   if ('serviceWorker' in navigator) {
     addEventListener('load', function () {
-      navigator.serviceWorker.register('/oyun-radari-web/sw.js', { scope: '/oyun-radari-web/' }).catch(function () {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
     });
   }
 
@@ -48,7 +48,7 @@
         (deferred ? '<button type="button" class="ri-add">' + (en ? 'Add to Home screen' : 'Ana ekrana ekle') + '</button>' : '');
     }
     bar.innerHTML =
-      '<img src="/oyun-radari-web/icons/icon-192.png" alt="" width="40" height="40">' +
+      '<img src="/icons/icon-192.png" alt="" width="40" height="40">' +
       '<div class="ri-text">' + text + (actions ? '<div class="ri-actions">' + actions + '</div>' : '') + '</div>' +
       '<button type="button" class="ri-x" aria-label="' + (en ? 'Close' : 'Kapat') + '">×</button>';
     var css = document.createElement('style');

@@ -4,7 +4,7 @@ import {verifyNeonJwt} from '../../lib/neon-jwt.mjs';
 import {signState,readState,safeReturn,loginUrl,verifyOpenId,fetchLibrary,fetchAchievements,fetchProgress,parseAppids} from '../../../scripts/steam-account.mjs';
 // Steam hesabı bağlama ve kütüphane okuma. Steam OpenID dönüşü JWT taşımadığı için --no-verify-jwt ile yayımlanır;
 // diğer işlemler kullanıcının Supabase oturum jetonunu kendisi doğrular. Kütüphane veritabanına yazılmaz, yalnız bellekte önbelleklenir.
-const ALLOWED=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const env=(name:string)=>Deno.env.get(name)||'';
 const BASE=env('FUNCTION_URL');
 const SECRET=env('STEAM_LINK_SECRET')||env('DATABASE_URL'); // durum imzası anahtarı: ayrı bir gizli değer verilmezse veritabanı bağlantısından türer

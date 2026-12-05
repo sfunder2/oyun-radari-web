@@ -24,14 +24,14 @@ const { chromium, devices } = playwright;
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
-  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/oyun-radari-web\//, '/');
+  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\//, '/');
   const file = path.join(root, p === '/' ? 'index.html' : p);
   if (!file.startsWith(root) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
   createReadStream(file).pipe(res);
 });
 await new Promise(r => server.listen(0, r));
-const origin = `http://localhost:${server.address().port}/oyun-radari-web/`;
+const origin = `http://localhost:${server.address().port}/`;
 
 const pages = [['ana', ''], ['oyunlar', '?section=all'], ['firsatlar', '?section=deals']];
 const profiles = [['masaustu', { viewport: { width: 1280, height: 900 } }], ['mobil', { ...devices['iPhone 13'] }]];

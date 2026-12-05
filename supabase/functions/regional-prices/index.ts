@@ -1,7 +1,7 @@
 import {regionalPrices,fxRates,PLATFORMS} from '../../../scripts/regional.mjs';
 // Oyun ayrıntısındaki "Diğer ülkeler" paneli: tek oyunun ülke fiyatları mağazalardan anlık okunur, veritabanına yazılmaz.
 // Sonuç ve kurlar fonksiyon belleğinde 1 saat tutulur. Anon anahtarıyla çağrılır (JWT doğrulaması AÇIK).
-const ALLOWED=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const HOUR=3600000,cache=new Map<string,{at:number,data:unknown}>();
 const pending=new Map<string,Promise<unknown>>();let fx:{at:number,data:any}|null=null;
 function pruneCache(now:number){for(const [key,v] of cache)if(now-v.at>=HOUR)cache.delete(key);while(cache.size>500)cache.delete(cache.keys().next().value!);}

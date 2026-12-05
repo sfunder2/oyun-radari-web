@@ -5,7 +5,7 @@ import {verifyNeonJwt} from '../../../neon/lib/neon-jwt.mjs';
 // Yönetici fiyat yenileme (Supabase admin-price-refresh'in Neon karşılığı).
 // Yönetici kontrolü ve işlem başlatma kullanıcının kendi Neon jetonuyla Data API üzerinden yapılır (is_radar_admin, admin_begin_refresh).
 // Sonuç yazma (admin_finish_refresh) yalnızca o fonksiyona yetkili ayrı bir veritabanı rolüyle yapılır.
-const ORIGINS=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ORIGINS=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 // Neon Functions kotası dolunca Supabase'te çalışır. Gizli değer yalnızca ADMINSVC_PASSWORD (radar_adminsvc rolü); diğerleri açık adreslerdir.
 const DEFAULTS:Record<string,string>={
  DATABASE_HOST:'ep-dry-tree-b90vvy12.c-7.eu-central-1.aws.neon.tech',

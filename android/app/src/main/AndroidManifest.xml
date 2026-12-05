@@ -27,8 +27,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https"
-                    android:host="sfunder2.github.io"
-                    android:pathPrefix="/oyun-radari-web" />
+                    android:host="oyunradari.com"
+                    android:pathPrefix="/" />
             </intent-filter>
         </activity>
     </application>

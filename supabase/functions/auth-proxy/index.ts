@@ -1,7 +1,7 @@
 // Neon Auth (Better Auth) için Supabase biçimli giriş köprüsü. Neon Functions kotası dolunca authproxy yerine çalışır.
 // Yollar: /signup /login /refresh /logout /recover /reset /password. Yanıtlar Supabase GoTrue şeklindedir (access_token, refresh_token, expires_in, user).
 // refresh_token = Neon Auth oturum çerezinin değeri; access_token = o oturumdan alınan kısa ömürlü JWT.
-const ALLOWED=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const env=(name:string)=>Deno.env.get(name)||'';
 const BASE=(env('NEON_AUTH_URL')||'https://ep-dry-tree-b90vvy12.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth').replace(/\/$/,'');
 const ORIGIN=[...ALLOWED][0],COOKIE='__Secure-neon-auth.session_token';

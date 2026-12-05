@@ -6,7 +6,7 @@
 const VERSION = 'v3';
 const SHELL = 'radar-shell-' + VERSION;
 const STATIC = 'radar-static-' + VERSION;
-const BASE = '/oyun-radari-web/';
+const BASE = '/';
 const OFFLINE = BASE + 'offline.html';
 const PRECACHE = [OFFLINE, BASE + 'icons/icon-192.png', BASE + 'icons/icon.svg', BASE + 'manifest.webmanifest'];
 const STATIC_MAX = 160;

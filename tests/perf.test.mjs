@@ -10,7 +10,7 @@ const out = build({ write: false });
 const gz = s => zlib.gzipSync(s, { level: 9 }).length;
 
 test('deploy build merges the override stylesheets into one render-blocking file', () => {
-  const sheets = [...out.html.matchAll(/<link rel="stylesheet"[^>]*href="\/oyun-radari-web\/assets\/[^"]+\.css[^"]*"/g)];
+  const sheets = [...out.html.matchAll(/<link rel="stylesheet"[^>]*href="\/assets\/[^"]+\.css[^"]*"/g)];
   assert.equal(sheets.length, 3 - 1, 'main css + one site bundle (fonts link is external)');
   assert.ok(out.files.length >= 30);
   assert.match(out.html, /assets\/site-[0-9a-f]{8}\.css/);
@@ -24,7 +24,7 @@ test('critical-path budget: blocking CSS and entry JS stay small (gzip)', () => 
   assert.ok(gz(out.css) < 80 * 1024, 'site css gz ' + gz(out.css));
   const main = out.html.match(/assets\/(index-[^"?]+\.css)/)[1];
   assert.ok(gz(read('assets/' + main)) < 60 * 1024);
-  const js = out.html.match(/<script type="module" crossorigin src="\/oyun-radari-web\/assets\/(index-[^"?]+\.js)/)[1];
+  const js = out.html.match(/<script type="module" crossorigin src="\/assets\/(index-[^"?]+\.js)/)[1];
   assert.ok(gz(read('assets/' + js)) < 200 * 1024, 'entry js gz ' + gz(read('assets/' + js)));
 });
 
@@ -32,7 +32,7 @@ test('non-critical modules load on idle, in original order; critical ones stay a
   assert.ok(out.deferred.length >= 5);
   for (const n of ['hub', 'kisisel', 'visuals', 'motion', 'catalog-tools']) assert.ok(out.deferred.some(u => u.includes('/' + n + '-')), n);
   assert.match(out.html, /requestIdleCallback\(n,\{timeout:2500\}\)/);
-  for (const keep of ['neon-gateway', 'home-search', 'cards', 'design-system', 'mobile']) assert.match(out.html, new RegExp('<script type="module" src="/oyun-radari-web/assets/' + keep + '-'), keep);
+  for (const keep of ['neon-gateway', 'home-search', 'cards', 'design-system', 'mobile']) assert.match(out.html, new RegExp('<script type="module" src="/assets/' + keep + '-'), keep);
   const order = out.deferred.map(u => out.deferred.indexOf(u));
   assert.deepEqual(order, order.slice().sort((a, b) => a - b));
 });

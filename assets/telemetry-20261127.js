@@ -94,9 +94,9 @@ export function cleanProps(props) {
   return out;
 }
 
-/** "/oyun-radari-web/oyun/123?x=1#a" → "/oyun" (ilk bölüm; kimlikler ve aramalar kaydedilmez). */
+/** "/oyun/123?x=1#a" → "/oyun" (ilk bölüm; kimlikler ve aramalar kaydedilmez). */
 export function routeOf(pathname) {
-  const p = String(pathname || '/').replace(/^\/oyun-radari-web/, '') || '/';
+  const p = String(pathname || '/') || '/';
   const first = p.split('/').filter(Boolean)[0];
   return first ? '/' + first.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) : '/';
 }

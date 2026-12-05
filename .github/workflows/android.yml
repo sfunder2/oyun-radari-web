@@ -38,4 +38,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Oyun Radarı Android 1.0.${GITHUB_RUN_NUMBER}" \
-            --notes "Android telefona kurulacak APK. Dosyayı indirip açın; ilk kurulumda 'Bilinmeyen kaynaklardan yükleme' iznini verin. Uygulama siteyi (https://sfunder2.github.io/oyun-radari-web/) canlı açar, site güncellendikçe uygulama da güncel kalır."
+            --notes "Android telefona kurulacak APK. Dosyayı indirip açın; ilk kurulumda 'Bilinmeyen kaynaklardan yükleme' iznini verin. Uygulama siteyi (https://oyunradari.com/) canlı açar, site güncellendikçe uygulama da güncel kalır."

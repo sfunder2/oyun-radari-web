@@ -1,7 +1,7 @@
 // Gizlilik dostu olay toplayıcı. Tarayıcı sendBeacon ile {events:[{name,route,lang,ui,device,props}]} yollar.
 // Kimlik, çerez, IP ve arama metni saklanmaz; yalnız günlük sayaç (public.radar_events) artar.
 // Gizli değer: SUPABASE_SERVICE_ROLE_KEY (Supabase tarafından sağlanır). JWT doğrulaması kapalı (herkese açık uç).
-const ALLOWED=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const NAME=/^[a-z0-9_]{1,40}$/,KEY=/^[a-z0-9_]{1,24}$/;
 const env=(n:string)=>Deno.env.get(n)||'';
 function cleanProps(p:unknown){

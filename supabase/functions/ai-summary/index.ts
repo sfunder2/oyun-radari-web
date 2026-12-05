@@ -3,7 +3,7 @@
 // Anahtar yoksa 503 döner; site bu durumda kartı 6 saat boyunca gizler. Tarayıcıya anahtar ASLA gitmez.
 // Gönderilen veri yalnız oyunun adı, etiketleri ve ayrıntı sayfasındaki tanıtım metnidir; kişisel veri alınmaz ve saklanmaz.
 // Sınırlar: IP başına saatte 10 istek, günde en çok AI_DAILY_CAP (varsayılan 500) üretim; sonuçlar 24 saat bellekte durur.
-const ALLOWED = new Set(['https://sfunder2.github.io', 'https://oyun-radari-tr.gokhangozcu.chatgpt.site', 'http://localhost:8124']);
+const ALLOWED = new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io', 'https://oyun-radari-tr.gokhangozcu.chatgpt.site', 'http://localhost:8124']);
 const MODEL = Deno.env.get('AI_MODEL') || 'claude-haiku-5-5';
 const DAILY_CAP = Number(Deno.env.get('AI_DAILY_CAP') || 500);
 const HOUR = 3600000;

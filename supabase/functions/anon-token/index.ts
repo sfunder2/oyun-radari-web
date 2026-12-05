@@ -1,7 +1,7 @@
 // Neon Data API için kısa ömürlü okuma jetonu verir (Neon Functions kotası dolduğunda Supabase'ten çalışır).
 // Neon Auth'ta tek bir sistem kullanıcısıyla giriş yapar, oturumdan JWT alır ve bellekte önbelleğe alır.
 // Gizli değer yalnızca SYS_PASSWORD; adres ve e-posta açık (isteğe bağlı olarak NEON_AUTH_URL, SYS_EMAIL ile değiştirilebilir). JWT doğrulaması kapalı (herkese açık okuma jetonu).
-const ALLOWED=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const env=(name:string)=>Deno.env.get(name)||'';
 const AUTH_URL=env('NEON_AUTH_URL')||'https://ep-dry-tree-b90vvy12.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth',EMAIL=env('SYS_EMAIL')||'anon-gateway@system.oyunradari.invalid';
 let cache:{token:string,exp:number}|null=null,inflight:Promise<{token:string,exp:number}>|null=null;

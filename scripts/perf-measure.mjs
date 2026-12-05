@@ -1,6 +1,6 @@
 // Repeatable lab measurement of the static shell: page weight, request counts and
 // Core Web Vitals (FCP/LCP/CLS/TBT) under a throttled "mid-range phone" profile.
-// Serves the repository the way GitHub Pages does (gzip, /oyun-radari-web/ base path).
+// Serves the repository the way GitHub Pages does (gzip, / base path).
 // External services (fonts, Supabase, Neon) are answered instantly with empty replies so the numbers
 // describe OUR shell, not third-party latency. They are lab numbers, not field data.
 // Usage: node scripts/perf-measure.mjs [--json out.json] [--runs 3] [--route /]
@@ -12,7 +12,7 @@ import os from 'node:os';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const BASE = '/oyun-radari-web/';
+const BASE = '/';
 const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png' };
 export function startServer(root = repoRoot){
   const server = http.createServer((req, res) => {

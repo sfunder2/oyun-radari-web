@@ -127,7 +127,7 @@ export function priceDropMessage(change, lang = 'tr') {
 // ---------------------------------------------------------------------------------------------
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   const R = document.documentElement;
-  const BASE = '/oyun-radari-web/';
+  const BASE = '/';
   const FN = 'https://dsosckshigzijnsxmlwh.supabase.co/functions/v1/';
   const en = () => R.lang === 'en';
   const L = (tr, e) => (en() ? e : tr);

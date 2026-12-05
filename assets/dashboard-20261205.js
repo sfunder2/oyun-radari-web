@@ -1,7 +1,7 @@
 // Desktop dashboard navigation. Existing React routes remain authoritative.
 (function(){
   const root=document.documentElement;
-  const base='/oyun-radari-web/';
+  const base='/';
   const links=[
     ['home','⌂','Ana sayfa','Home',''],
     ['all','▦','Oyunlar','Games','?section=all'],
