@@ -271,7 +271,7 @@ async function evaluateAlarms(rules) {
 function ensureNotifyPermission() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch { /* izin yok */ } }
 function notify(title, text) {
   toast(title + ' · ' + text, () => openHub('alarms'));
-  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body: text, icon: '/oyun-radari-web/icons/icon.svg' }); } catch { /* izin yok */ }
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body: text, icon: '/icons/icon.svg' }); } catch { /* izin yok */ }
 }
 let alarmBusy = false;
 async function checkAlarms({ silent = false } = {}) {

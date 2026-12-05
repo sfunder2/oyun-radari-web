@@ -34,9 +34,9 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 /** Oyun Radarı web sitesini tam ekran WebView içinde açar. */
 public class MainActivity extends Activity {
 
-    static final String HOME = "https://sfunder2.github.io/oyun-radari-web/";
-    private static final String HOST = "sfunder2.github.io";
-    private static final String PATH = "/oyun-radari-web";
+    static final String HOME = "https://oyunradari.com/";
+    private static final String HOST = "oyunradari.com";
+    private static final String PATH = "/";
 
     private WebView web;
     private View offline;

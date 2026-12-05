@@ -341,7 +341,7 @@ async function drawShare(item, accent) {
   g.fillStyle = '#0b1018'; g.beginPath(); g.arc(104, H - 92, 10, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#f3f6fa'; g.font = '800 44px Manrope, system-ui, sans-serif'; g.fillText('oyun radarı', 144, H - 76);
   g.fillStyle = '#93a0b2'; g.font = '500 32px Manrope, system-ui, sans-serif'; g.textAlign = 'right';
-  g.fillText('sfunder2.github.io/oyun-radari-web', W - 80, H - 78); g.textAlign = 'left';
+  g.fillText('oyunradari.com', W - 80, H - 78); g.textAlign = 'left';
   return new Promise(res => c.toBlob(b => res({ blob: b, url: c.toDataURL('image/png') }), 'image/png'));
 }
 let shareOpen = null;

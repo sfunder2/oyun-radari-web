@@ -7,16 +7,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const BASE = '/oyun-radari-web/assets/';
-const LINK = /<link rel="stylesheet" href="\/oyun-radari-web\/assets\/([a-z0-9-]+-2026[0-9a-z]*\.css)(?:\?[^"]*)?">/g;
+const BASE = '/assets/';
+const LINK = /<link rel="stylesheet" href="\/assets\/([a-z0-9-]+-2026[0-9a-z]*\.css)(?:\?[^"]*)?">/g;
 // Enhancement modules that are not needed for the first paint load after the page is interactive
 // (sequentially, same order as before). Everything else keeps its normal <script type=module> tag.
 const DEFER = /^(catalog-tools|hub|detail-tidy|detail|kisisel|visuals|motion)-[0-9a-z]+\.js$/;
-const SCRIPT = /<script type="module" src="(\/oyun-radari-web\/assets\/([a-z-]+-2026[0-9a-z]*\.js))(\?[^"]*)?"><\/script>/g;
+const SCRIPT = /<script type="module" src="(\/assets\/([a-z-]+-2026[0-9a-z]*\.js))(\?[^"]*)?"><\/script>/g;
 // App-shell skeleton painted from HTML+CSS alone (no JS); React replaces #root's children on mount.
 export const SKELETON_CSS = '.rb{max-width:620px;margin:0 auto;padding:clamp(20px,7vh,72px) 16px 0;display:grid;gap:18px;justify-items:center}.rb i{display:block;border-radius:14px;background:color-mix(in srgb,currentColor 9%,transparent);animation:rb 1.4s ease-in-out infinite}.rb .t{width:210px;height:44px}.rb .s{width:100%;height:52px;border-radius:16px}.rb .n{width:100%;height:50px;border-radius:999px}.rb .g{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}.rb .g i{height:120px}@keyframes rb{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.rb i{animation:none}}@media(min-width:700px){.rb .g{grid-template-columns:repeat(3,1fr)}}';
 export const SKELETON_HTML = '<div class="rb" aria-hidden="true"><i class="t"></i><i class="s"></i><i class="n"></i><div class="g"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>';
-const BUNDLE_LINK = /<link rel="stylesheet" href="\/oyun-radari-web\/assets\/site-[0-9a-f]{8}\.css">/;
+const BUNDLE_LINK = /<link rel="stylesheet" href="\/assets\/site-[0-9a-f]{8}\.css">/;
 export function build({ root = repoRoot, write = true } = {}) {
   let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const found = [...html.matchAll(LINK)].map(m => m[1]);
@@ -33,7 +33,7 @@ export function build({ root = repoRoot, write = true } = {}) {
   // Bundle goes where the first override link used to be (right after the main stylesheet).
   const old = html.match(BUNDLE_LINK);
   if (old) html = html.replace(BUNDLE_LINK, tag);
-  else html = html.replace(/(<link rel="stylesheet" crossorigin href="\/oyun-radari-web\/assets\/index-[^"]+\.css">)/, `$1${tag}`);
+  else html = html.replace(/(<link rel="stylesheet" crossorigin href="\/assets\/index-[^"]+\.css">)/, `$1${tag}`);
   // 1) defer non-critical enhancement modules
   const deferred = [];
   html = html.replace(SCRIPT, (tag, url, name, q) => { if (!DEFER.test(name)) return tag; deferred.push(url + (q || '')); return ''; });

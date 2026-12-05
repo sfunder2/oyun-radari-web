@@ -3,7 +3,7 @@
 (function(){
   const root=document.documentElement;
   const SB='https://dsosckshigzijnsxmlwh.supabase.co/rest/v1/rpc/search_market';
-  const base='/oyun-radari-web/';
+  const base='/';
   const T={
     tr:{all:'Tümü',pc:'PC',xbox:'Xbox',ps:'PlayStation',switch:'Switch',pop:'En popüler oyunlar',fresh:'Yeni fırsatlar',best:'En iyi fırsatlar',top:'Yüksek puanlı indirimler',cheap:'En ucuzlar',all2:'Tümünü gör',store:'Mağazada aç',ago:['şimdi','dk önce','sa önce','gün önce'],aria:'Platform'},
     en:{all:'All platforms',pc:'PC',xbox:'Xbox',ps:'PlayStation',switch:'Switch',pop:'Most popular games',fresh:'New deals',best:'Best deals',top:'Top-rated discounts',cheap:'Cheapest',all2:'See all',store:'Open in store',ago:['now','m ago','h ago','d ago'],aria:'Platform'}

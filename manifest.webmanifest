@@ -1,12 +1,12 @@
 {
-  "id": "/oyun-radari-web/",
+  "id": "/",
   "name": "Oyun Radarı",
   "short_name": "Oyun Radarı",
   "description": "Steam, Xbox, PlayStation ve Switch katalogları, canlı mağaza fiyatları ve oyun değeri karşılaştırması.",
   "lang": "tr",
   "dir": "ltr",
-  "start_url": "/oyun-radari-web/",
-  "scope": "/oyun-radari-web/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#090d12",
@@ -50,7 +50,7 @@
     {
       "name": "Fırsatlar",
       "short_name": "Fırsatlar",
-      "url": "/oyun-radari-web/?section=deals",
+      "url": "/?section=deals",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -61,7 +61,7 @@
     {
       "name": "Favorilerim",
       "short_name": "Favoriler",
-      "url": "/oyun-radari-web/?section=fav",
+      "url": "/?section=fav",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -72,7 +72,7 @@
     {
       "name": "Tüm oyunlar",
       "short_name": "Oyunlar",
-      "url": "/oyun-radari-web/?section=all",
+      "url": "/?section=all",
       "icons": [
         {
           "src": "icons/icon-192.png",

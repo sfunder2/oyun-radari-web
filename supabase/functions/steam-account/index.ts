@@ -2,7 +2,7 @@ import {supabase} from '../../../scripts/supabase.mjs';
 import {signState,readState,safeReturn,loginUrl,verifyOpenId,fetchLibrary,fetchAchievements,fetchProgress,fetchWishlist,parseAppids} from '../../../scripts/steam-account.mjs';
 // Steam hesabı bağlama ve kütüphane okuma. Steam OpenID dönüşü JWT taşımadığı için --no-verify-jwt ile yayımlanır;
 // diğer işlemler kullanıcının Supabase oturum jetonunu kendisi doğrular. Kütüphane veritabanına yazılmaz, yalnız bellekte önbelleklenir.
-const ALLOWED=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const env=(name:string)=>Deno.env.get(name)||'';
 const BASE=env('SUPABASE_URL')+'/functions/v1/steam-account';
 const SECRET=env('STEAM_LINK_SECRET')||env('SUPABASE_SERVICE_ROLE_KEY');

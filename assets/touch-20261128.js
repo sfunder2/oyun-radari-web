@@ -136,7 +136,7 @@ if (typeof window !== 'undefined') window.radarPush = {
   async state() {
     if (!this.supported) return 'unsupported';
     if (Notification.permission === 'denied') return 'denied';
-    const reg = await navigator.serviceWorker.getRegistration('/oyun-radari-web/');
+    const reg = await navigator.serviceWorker.getRegistration('/');
     const sub = reg && (await reg.pushManager.getSubscription());
     return sub ? 'on' : 'off';
   },
@@ -149,7 +149,7 @@ if (typeof window !== 'undefined') window.radarPush = {
     return sub.toJSON();
   },
   async unsubscribe() {
-    const reg = await navigator.serviceWorker.getRegistration('/oyun-radari-web/');
+    const reg = await navigator.serviceWorker.getRegistration('/');
     const sub = reg && (await reg.pushManager.getSubscription());
     return sub ? sub.unsubscribe() : true;
   },

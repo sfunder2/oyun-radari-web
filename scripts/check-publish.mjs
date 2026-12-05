@@ -4,7 +4,7 @@ export function assetPaths(html,siteUrl){
  const paths=[...String(html).matchAll(/(?:src|href)=["']([^"']+\.(?:js|css)(?:\?[^"']*)?)["']/g)].map(m=>new URL(m[1],siteUrl).href);
  return [...new Set(paths)];
 }
-export async function checkPublishedSite({siteUrl='https://sfunder2.github.io/oyun-radari-web/',fetchImpl=fetch}={}){
+export async function checkPublishedSite({siteUrl='https://oyunradari.com/',fetchImpl=fetch}={}){
  const result={siteUrl,htmlOk:false,assets:[],errors:[]};
  let html;
  try{

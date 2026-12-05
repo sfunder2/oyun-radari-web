@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {assetPaths,checkPublishedSite} from '../scripts/check-publish.mjs';
 test('published asset paths resolve to the correct site origin without duplicates',()=>{
- const html='<script src="/oyun-radari-web/assets/a.js"></script><link href="assets/b.css"><script src="/oyun-radari-web/assets/a.js"></script>';
- assert.deepEqual(assetPaths(html,'https://sfunder2.github.io/oyun-radari-web/'),[
- 'https://sfunder2.github.io/oyun-radari-web/assets/a.js',
- 'https://sfunder2.github.io/oyun-radari-web/assets/b.css'
+ const html='<script src="/assets/a.js"></script><link href="assets/b.css"><script src="/assets/a.js"></script>';
+ assert.deepEqual(assetPaths(html,'https://oyunradari.com/'),[
+ 'https://oyunradari.com/assets/a.js',
+ 'https://oyunradari.com/assets/b.css'
  ]);
 });
 test('smoke check reports HTML and missing assets separately',async()=>{

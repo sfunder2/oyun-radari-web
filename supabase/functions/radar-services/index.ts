@@ -1,4 +1,4 @@
-const ALLOWED=new Set(['https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
+const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const cache=new Map<string,{at:number,data:unknown}>();
 async function json(url:string,init:RequestInit={}){const r=await fetch(url,{...init,signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Kaynak HTTP '+r.status);return r.json();}
 const env=(name:string)=>Deno.env.get(name)||'';

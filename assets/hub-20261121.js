@@ -164,7 +164,7 @@ export function timeLeftText(ms, en = false) {
 
 // ---- 4: özet ----
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const SITE = 'https://sfunder2.github.io/oyun-radari-web/';
+export const SITE = 'https://oyunradari.com/';
 
 // Bir kullanıcının favorileri, güncel fiyatları (prices[id]), önerileri (advice[id]) ve ücretsiz oyunlardan özet üretir.
 // Gönderilecek bir şey yoksa null döner: boş e-posta gitmez.
