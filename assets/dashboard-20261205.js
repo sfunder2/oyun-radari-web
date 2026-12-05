@@ -15,6 +15,10 @@
     ['collection','▥','Koleksiyon Pro','Collection Pro','?alim=collection'],
     ['editions','▧','Sürümler','Editions','?alim=editions'],
     ['planner','▣','Oyun planı','Game planner','?alim=planner'],
+    ['explore','◈','Radar dergisi','Radar magazine','?alim=explore'],
+    ['player','☆','Oyuncu kartı','Player card','?alim=player'],
+    ['wishbudget','₺','İstek bütçesi','Wishlist budget','?alim=wishbudget'],
+    ['quality','✓','Veri kalitesi','Data quality','?alim=quality'],
     ['feed','◎','Alım rehberi','Buying guide','?alim=feed'],
     ['profile','○','Profil','Profile','?section=profile']
   ];
