@@ -16,4 +16,6 @@ mkdirSync(out);
 for (const f of ['index.html', '404.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'robots.txt', 'sitemap.xml', 'assets', 'icons']) {
   if (existsSync(join(root, f))) cpSync(join(root, f), join(out, f), { recursive: true });
 }
+// Oyun başına statik SEO sayfaları + sitemap (data/seo-games.json). Hata derlemeyi bozmasın.
+try { const { build } = await import('./seo-pages.mjs'); build(out, join(root, 'data', 'seo-games.json')); } catch (e) { console.warn('seo-pages atlandı:', e.message); }
 console.log('dist/ hazır');
