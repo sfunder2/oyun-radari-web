@@ -63,6 +63,11 @@
     more.append(sum);
     for(const l of rest)more.append(mk(l));
     side.append(more);
+    const foot=document.createElement('div');foot.className='rd-side-foot';
+    const acc=document.createElement('a');acc.href=base+'?section=profile';acc.textContent=en?'Account':'Hesabım';
+    const pv=document.createElement('button');pv.type='button';pv.textContent=en?'Privacy preferences':'Gizlilik tercihleri';
+    pv.addEventListener('click',()=>{if(typeof window.radarOpenPrivacy==='function')window.radarOpenPrivacy();else document.querySelector('.rp-footer-link')?.click();});
+    foot.append(acc,pv);side.append(foot);
   }
   const start=()=>{sync();mq.addEventListener('change',sync);addEventListener('popstate',sync);new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-ui','data-theme','data-contrast','lang']});let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync();});}}).observe(document.getElementById('root')||document.body,{childList:true,subtree:true});};
   if(document.body)start();else addEventListener('DOMContentLoaded',start,{once:true});

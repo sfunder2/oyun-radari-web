@@ -71,7 +71,10 @@
   }
   function sync(){
     if(!root.hasAttribute('data-rd-desktop')){root.removeAttribute('data-rd-board');return;}
-    const home=document.querySelector('section.kh-home');
+    const q=new URLSearchParams(location.search),sec=q.get('section');
+    const okPage=!q.get('alim')&&(!sec||sec==='all');
+    if(!okPage){document.querySelector('.rd-board')?.remove();root.removeAttribute('data-rd-board');return;}
+    const home=document.querySelector('section.kh-home, .hs-home');
     const cs=document.querySelector('.csearch');
     if(!home||!cs){return;}
     if(!document.querySelector('.rd-board')){
