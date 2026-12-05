@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, buyEvidence, advisorQuery, advisorRank, priceInsights, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, buyEvidence, advisorQuery, advisorRank, priceInsights, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -594,22 +594,29 @@ async function tabShared(body) {
 
 async function tabBasket(body, alive) {
   body.innerHTML = skeleton(6);
-  const all = await feedGames();
+  const all = await remember('basket-pool-v2', 3e5, () => marketPages({ deals: true, sort: 'score' }, 8));
   if (!alive()) return;
   const owned = ownedIndex(readOwned()), hidden = new Set(readFeed().hidden);
-  const candidates = all.filter(g => !ownedMatch(owned,g.name) && !hidden.has(g.id));
+  let candidates = all.filter(g => !ownedMatch(owned,g.name) && !hidden.has(g.id));
   body.innerHTML = `<p class="kh-lead">${T('Mevcut indirim verilerinden bütçene uygun oyun sepeti oluştur. Bu açıklanabilir bir hesaplama modelidir; üretken yapay zekâ değildir.', 'Build a basket from available deals. This is an explainable calculation, not generative AI.')}</p>
   <form class="al-box" data-basket><div class="al-row"><label>${T('Bütçe (TL)','Budget (TRY)')}<input name="budget" type="number" min="1" max="20000" step="1" required value="1000"></label>
   <label>${T('Öncelik','Priority')}<select name="mode"><option value="quality">${T('Toplam oyun puanı','Total game score')}</option><option value="count">${T('Oyun sayısı','Game count')}</option><option value="discount">${T('Toplam indirim puanı','Total discount points')}</option></select></label>
   <label>${T('En fazla oyun','Maximum games')}<select name="limit"><option>3</option><option selected>5</option><option>10</option></select></label></div>
-  <button class="kh-btn" type="submit">${T('Sepet oluştur','Build basket')}</button></form><div data-basket-result aria-live="polite"></div>`;
+  <div class="al-actions"><button class="kh-btn" type="submit">${T('Sepet oluştur','Build basket')}</button><button class="kh-btn ghost" type="button" data-alternate>${T('Farklı oyunlar öner','Suggest different games')}</button><button class="kh-btn ghost" type="button" data-reset>${T('Önerileri sıfırla','Reset suggestions')}</button></div></form><div data-basket-result aria-live="polite"></div>`;
   const form=body.querySelector('[data-basket]'), out=body.querySelector('[data-basket-result]');
-  const paint=()=>{
-    const d=new FormData(form), r=budgetBasket(candidates,Number(d.get('budget')),{mode:d.get('mode'),limit:Number(d.get('limit'))});
-    if(!r||!r.items.length){out.innerHTML=empty('Bu bütçede puanı ve fiyatı bilinen oyun bulunamadı.','No rated games with known prices fit this budget.');return;}
+  let seen=new Set(), lastSignature='';
+  const paint=(alternate=false)=>{
+    const d=new FormData(form), budget=Number(d.get('budget')), options={mode:d.get('mode'),limit:Number(d.get('limit'))};
+    const signature=JSON.stringify([budget,options]);
+    if(signature!==lastSignature){seen.clear();lastSignature=signature;}
+    const r=alternate?alternativeBasket(candidates,budget,options,[...seen]):budgetBasket(candidates,budget,options);
+    if(r?.items.length)for(const g of r.items)seen.add(g.key||baseTitle(g.name));
+    if(!r||!r.items.length){out.innerHTML=alternate?empty('Gösterilmemiş uygun oyun kalmadı. Bütçeyi değiştir veya önerileri sıfırla.','No unseen eligible games remain. Change budget or reset suggestions.'):empty('Bu bütçede puanı ve fiyatı bilinen oyun bulunamadı.','No rated games with known prices fit this budget.');return;}
     out.innerHTML=`<div class="al-stats"><div><b>${r.items.length}</b><small>${T('Oyun','Games')}</small></div><div><b>${esc(money(r.total))}</b><small>${T('Toplam','Total')}</small></div><div><b>${esc(money(r.remaining))}</b><small>${T('Kalan bütçe','Remaining')}</small></div></div><p class="kh-note">${T(`${r.considered} aday incelendi; tüm katalog değil. Fiyatlar mağazada değişebilir; platform ve bölgeyi kontrol et.`,`${r.considered} candidates considered, not the entire catalog. Prices may change; check platform and region.`)}</p><div class="kh-grid">${r.items.map(g=>gameCard(g)).join('')}</div>`;
   };
-  form.addEventListener('submit',e=>{e.preventDefault();paint();});
+  form.addEventListener('submit',e=>{e.preventDefault();paint(false);});
+  form.querySelector('[data-alternate]').addEventListener('click',()=>{if(form.reportValidity())paint(true);});
+  form.querySelector('[data-reset]').addEventListener('click',()=>{seen.clear();if(form.reportValidity())paint(false);});
   paint();
 }
 
