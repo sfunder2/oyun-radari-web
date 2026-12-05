@@ -442,3 +442,40 @@ export function terminalMovement(rows,{now=Date.now()}={}) {
   const change=r2(latest.p-prev.p);
   return {latest:latest.p,previous:prev.p,day:latest.day,previousDay:prev.day,age:Math.floor((now-latest.t)/DAY),change,pct:prev.p>0?r2(change/prev.p*100):null,direction:change<0?'down':change>0?'up':'flat',spark:list.slice(0,14).reverse().map(x=>x.p)};
 }
+
+/** Historical price-drop signals, not verified promotional periods.
+ * Same SKU/currency required by caller. Gaps >3 days break transition evidence.
+ */
+export function discountIntelligence(rows,{now=Date.now(),current=null,original=null}={}) {
+  const today=Math.floor(now/DAY)*DAY, days=new Map();
+  for(const row of Array.isArray(rows)?rows:[]){
+    if(!row||typeof row.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row.day))continue;
+    const t=Date.parse(row.day),p=num(row.price);
+    if(!finite(t)||new Date(t).toISOString().slice(0,10)!==row.day||t>today||t<today-90*DAY||p===null||p<0)continue;
+    if(!days.has(t))days.set(t,p);else if(days.get(t)!==p)days.set(t,null);
+  }
+  const list=[...days].filter(x=>x[1]!==null).sort((a,b)=>a[0]-b[0]);
+  if(!list.length)return null;
+  const starts=[],rises=[];let comparable=0,active=false,baseline=null;
+  for(let i=1;i<list.length;i++){
+    const [t,p]=list[i],[prevT,prev]=list[i-1];
+    if(t-prevT>3*DAY){active=false;baseline=null;continue;}
+    comparable++;
+    if(active&&p>=baseline*.95){active=false;baseline=null;}
+    if(prev>0&&p<=prev*.9&&!active){starts.push(t);active=true;baseline=prev;}
+    if(prev>0&&p>=prev*1.1)rises.push(t);
+  }
+  const age=(today-list.at(-1)[0])/DAY,span=(list.at(-1)[0]-list[0][0])/DAY;
+  const sufficient=list.length>=15&&span>=30&&age<=7&&comparable>=10;
+  const intervals=starts.slice(1).map((t,i)=>(t-starts[i])/DAY);
+  // The preceding 30 calendar days exclude today, so today's reduced quote cannot set the baseline.
+  const prior=list.filter(([t])=>t>=today-30*DAY&&t<today);
+  const referenceLow=prior.length>=10?Math.min(...prior.map(x=>x[1])):null;
+  const referenceGap=referenceLow!==null&&referenceLow>0&&finite(original)&&original>0?r2((original/referenceLow-1)*100):null;
+  const advertised=finite(current)&&current>=0&&finite(original)&&original>current;
+  const flag=age<=7&&advertised&&referenceGap!==null&&referenceGap>=10&&current>=referenceLow;
+  return {count:list.length,age,span,comparable,sufficient,drops:starts.length,rises:rises.length,
+    avgInterval:sufficient&&intervals.length>=2?r2(intervals.reduce((s,x)=>s+x,0)/intervals.length):null,
+    lastDrop:starts.length?new Date(starts.at(-1)).toISOString().slice(0,10):null,
+    referenceLow,referenceGap,referenceCount:prior.length,flag};
+}
