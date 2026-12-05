@@ -61,3 +61,23 @@
 
 .dx-ptable .rd-store-action{display:none}
 @media(min-width:1200px){html[data-rd-desktop] .dx-ptable .rd-store-action{display:table-cell}html[data-rd-desktop] .dx-ptable a.rd-store-button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 12px;border-radius:9px;color:#152036;background:#9ebcff;text-decoration:none;font-size:12px;font-weight:800;white-space:normal}html[data-rd-desktop] .dx-ptable a.rd-store-button:focus-visible{outline:2px solid white;outline-offset:2px}}
+
+/* Optional display preferences: do not override semantic price colors. */
+html[data-rd-accent=violet]{--rd-choice:#b8aaff}
+html[data-rd-accent=blue]{--rd-choice:#9cc8ff}
+html[data-rd-accent=amber]{--rd-choice:#ffd29b}
+html[data-rd-accent]:not([data-ui=sade]):not([data-contrast=high]) .rd-side a[aria-current=page]{box-shadow:inset 3px 0 var(--rd-choice,#a4a6ff)}
+html[data-rd-accent]:not([data-ui=sade]):not([data-contrast=high]) .hs-btn.primary{background:var(--rd-choice,#b5f482);color:#172034}
+@media(min-width:701px){
+ html[data-rd-cards=compact] body #root .cataloggrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr))!important}
+ html[data-rd-cards=large] body #root .cataloggrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))!important}
+ html[data-rd-large] body #root .cataloggrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))!important}
+ html[data-rd-large] .rd-side a{font-size:16px;min-height:52px}
+ html[data-rd-large] body #root .gamecard h3{font-size:19px!important}
+ html[data-rd-large] .hs-btn{min-height:52px;font-size:17px}
+ html[data-rd-large] .hs-head h2{font-size:25px}
+}
+@media(max-width:700px){
+ html[data-rd-hand=left] .hub-fab,html[data-rd-hand=left] .vv-modeswitch.is-float{left:12px!important;right:auto!important}
+}
+@media(forced-colors:active){html[data-rd-accent] .hs-btn.primary{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}

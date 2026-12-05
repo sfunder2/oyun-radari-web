@@ -15,6 +15,11 @@
     ['collection','▥','Koleksiyon Pro','Collection Pro','?alim=collection'],
     ['editions','▧','Sürümler','Editions','?alim=editions'],
     ['planner','▣','Oyun planı','Game planner','?alim=planner'],
+    ['explore','◈','Radar dergisi','Radar magazine','?alim=explore'],
+    ['player','☆','Oyuncu kartı','Player card','?alim=player'],
+    ['wishbudget','₺','İstek bütçesi','Wishlist budget','?alim=wishbudget'],
+    ['quality','✓','Veri kalitesi','Data quality','?alim=quality'],
+    ['display','⚙','Görünüm','Display','?alim=display'],
     ['feed','◎','Alım rehberi','Buying guide','?alim=feed'],
     ['profile','○','Profil','Profile','?section=profile']
   ];
@@ -43,4 +48,16 @@
   }
   const start=()=>{sync();mq.addEventListener('change',sync);addEventListener('popstate',sync);new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-ui','data-theme','data-contrast','lang']});let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync();});}}).observe(document.getElementById('root')||document.body,{childList:true,subtree:true});};
   if(document.body)start();else addEventListener('DOMContentLoaded',start,{once:true});
+})();
+
+(function(){
+  const root=document.documentElement;
+  function apply(){
+    let p={};try{p=JSON.parse(localStorage.getItem('radar-display-v1')||'{}')||{};}catch{}
+    root.dataset.rdAccent=['violet','blue','amber'].includes(p.accent)?p.accent:'default';
+    root.dataset.rdCards=['compact','large'].includes(p.cards)?p.cards:'normal';
+    root.dataset.rdHand=p.hand==='left'?'left':'right';
+    root.toggleAttribute('data-rd-large',p.large===true);
+  }
+  apply();addEventListener('radar:display',apply);addEventListener('storage',e=>{if(e.key==='radar-display-v1')apply();});
 })();
