@@ -96,3 +96,18 @@ html.mx-on main button.tz-wsize,html.mx-on main button.tz-whide{height:44px!impo
 .mx-sheet,.mx-backdrop,.deal-list-row,.ux-grid>*{transition:none!important}
 .mx-spin,.mx-pop{animation:none!important}
 }
+
+/* Radar 2: compact dock on short screens; keep 44px touch targets. */
+@media(max-width:700px) and (max-height:740px){
+ html.mx-on body{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))!important}
+ html.mx-on main{padding-bottom:calc(126px + env(safe-area-inset-bottom,0px))!important}
+ .mx-dock{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
+ .mx-dock button{min-height:48px;gap:2px}
+ .mx-ctx{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+ .mx-ctx button{min-height:44px}
+ html.mx-on .vv-modeswitch.is-float,html.mx-on .hub-fab{bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(max-width:700px) and (forced-colors:active){
+ .mx-dock button[aria-current=page]{outline:2px solid Highlight;outline-offset:-2px}
+ .mx-chip,.mx-ctx button,.mx-apply{border:1px solid ButtonText}
+}
