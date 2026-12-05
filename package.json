@@ -11,6 +11,6 @@
     "test:mobile": "node --test tests/mobile/mobile.e2e.mjs",
     "perf:measure": "node scripts/perf-measure.mjs --optimized",
     "perf:build": "node scripts/build-perf.mjs",
-    "test:radar": "node --test tests/budget-basket.test.mjs tests/game-advisor.test.mjs tests/price-insights.test.mjs tests/basket-variety.test.mjs tests/basket-personal.test.mjs tests/price-terminal.test.mjs tests/discount-intelligence.test.mjs tests/collection-pro.test.mjs tests/roadmap-pack.test.mjs"
+    "test:radar": "node --test tests/budget-basket.test.mjs tests/game-advisor.test.mjs tests/price-insights.test.mjs tests/basket-variety.test.mjs tests/basket-personal.test.mjs tests/price-terminal.test.mjs tests/discount-intelligence.test.mjs tests/collection-pro.test.mjs tests/roadmap-pack.test.mjs tests/visual-insights.test.mjs"
   }
 }
