@@ -86,3 +86,15 @@
 .al-box>.kh-note,.al-box>p{margin:0}
 .al-search{margin:0 0 12px}
 .al-stats{margin-top:12px}
+
+/* Price terminal: accessible, horizontally scrollable on phones. */
+.rd-terminal-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:14px}
+.rd-terminal{width:100%;min-width:640px;border-collapse:collapse;text-align:left;font-size:13px;font-variant-numeric:tabular-nums}
+.rd-terminal th,.rd-terminal td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rd-terminal thead{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.rd-terminal th[scope=row]{min-width:140px;font-weight:600}
+.rd-terminal small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.rd-terminal tr[data-direction=down] .rd-terminal-delta,.rd-terminal tr[data-direction=down] svg{color:var(--ui-good,#36c98d)}
+.rd-terminal tr[data-direction=up] .rd-terminal-delta,.rd-terminal tr[data-direction=up] svg{color:var(--ui-bad,#ff827f)}
+.rd-terminal tr[data-direction=flat] .rd-terminal-delta{color:var(--muted)}
+.rd-terminal tbody tr:last-child>*{border-bottom:0}
