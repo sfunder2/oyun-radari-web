@@ -143,3 +143,15 @@ body #root :is(.gamecard,.deal-list-row){max-width:100%;overflow-wrap:anywhere}
 #root :is(.gamecard,.deal-list-row):focus-within{outline:2px solid var(--lime);outline-offset:2px}
 @media(forced-colors:active){#root :is(.discountbadge,.deal-discount>b,.cd-delta){border:1px solid ButtonText!important;forced-color-adjust:auto;box-shadow:none!important}}
 @media(prefers-reduced-motion:reduce){.gamecard>.art.cd-loading::after,.gamecard>.art.cd-loaded>img{animation:none!important}}
+
+/* Radar 2 / premium card surfaces, consistent price hierarchy. */
+body #root .gamecard{border-radius:16px;border-color:var(--line);min-width:0}
+body #root .gamecard>.art{border-radius:15px 15px 0 0}
+body #root .gamecard .catalogprice>strong{font-size:clamp(20px,2.1vw,26px);letter-spacing:-.035em;overflow-wrap:anywhere}
+body #root .gamecard .catalogprice>small{font-size:12px;line-height:1.4}
+body #root .gamecard .cardbody{min-width:0}
+body #root .gamecard .catalogprice{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+body #root .gamecard .cd-delta{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){body #root .gamecard{transition:border-color .18s ease,box-shadow .18s ease}body #root .gamecard:hover{border-color:color-mix(in srgb,var(--lime) 55%,var(--line))}}
+@media(min-width:701px) and (max-width:1100px){body #root .gamecard .catalogprice>strong{font-size:22px}}
+:root[data-theme=oled]:not([data-ui=sade]) body #root .gamecard{box-shadow:none}

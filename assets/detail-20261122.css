@@ -173,3 +173,16 @@ html.dx-lb-open{overflow:hidden}
 }
 /* Kapak ve fragman artık üstteki kapakta; eski "Görseller ve fragman" kutusu DOM'da kalır (veri kaynağı) ama gizlenir. */
 .game-detail[data-dx][data-dx-hero]>.detail-media{display:none!important}
+
+/* Radar 2 / premium detail: readable media and comparison tables. */
+.game-detail[data-dx] .dx-stage{border:1px solid #ffffff26}
+.game-detail[data-dx] .dx-ptable{font-variant-numeric:tabular-nums;max-width:100%}
+.game-detail[data-dx] .dx-ptable th,.game-detail[data-dx] .dx-ptable td{overflow-wrap:anywhere}
+.game-detail[data-dx] .pricehistory .phrange{border:1px solid var(--line)}
+.game-detail[data-dx] .pricehistory .phrange>button{min-width:0;min-height:44px;font-size:clamp(12px,1.5vw,14px)}
+.game-detail[data-dx] .pricehistory .phgrid{stroke-opacity:.23}
+.game-detail[data-dx] .dx-shots h3{font-size:18px;letter-spacing:-.02em}
+@media(pointer:coarse){.game-detail .similar>.dx-arrow,.dx-arrow{width:44px;height:44px}.dx-seg button{min-height:44px}.dx-thumb{min-height:44px}}
+@media(max-width:700px){.game-detail[data-dx] .dx-stage{width:100%}.game-detail[data-dx] .dx-ptable tbody th,.game-detail[data-dx] .dx-ptable tbody td{padding:10px 6px}.game-detail[data-dx] .pricehistory .phrange{flex-wrap:wrap}.game-detail[data-dx] .pricehistory .phrange>button{flex:1 1 auto}}
+:root[data-theme=oled]:not([data-ui=sade]) .game-detail[data-dx] .dx-stage{box-shadow:none}
+@media(forced-colors:active){.game-detail[data-dx] .dx-play,.game-detail[data-dx] .dx-seg button{border:1px solid ButtonText}.game-detail[data-dx] .pricehistory .phgrid{stroke:CanvasText}}
