@@ -357,3 +357,30 @@ export function buyEvidence(result) {
   const weight = result.parts.reduce((s,p)=>s+p.weight,0);
   return {coverage:Math.min(100,Math.round(weight)), history:keys.has('low'), level:weight>=75 && keys.has('low')?'high':weight>=45?'medium':'low'};
 }
+
+/** Limited Turkish/English natural-language filters; never interpret unknown text as a match. */
+export function advisorQuery(input) {
+  const q=String(input??'').slice(0,240).toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
+  const budget=q.match(/(\d{1,5})\s*(?:tl\b|try\b|lira\b|₺)/);
+  const hours=q.match(/(\d{1,3})\s*(?:saat|hours?|hrs?)\b/);
+  const genres={Aksiyon:/\b(?:aksiyon|action)\b/,Macera:/\b(?:macera|adventure)\b/,RPG:/\brpg\b/,Strateji:/\b(?:strateji|strategy)\b/,'Simülasyon':/\b(?:simulasyon|simulation)\b/,Spor:/\b(?:spor|sports)\b/,'Yarış':/\b(?:yaris|racing)\b/,'Bağımsız':/\b(?:bagimsiz|indie)\b/,Rahat:/\b(?:rahat|casual)\b/,MMO:/\bmmo\b/};
+  const platforms={steam:/\bsteam\b/,xbox:/\bxbox\b/,playstation:/\b(?:playstation|ps[45])\b/,switch:/\b(?:switch|nintendo)\b/,epic:/\bepic\b/,gog:/\bgog\b/};
+  return {budget:budget?Number(budget[1]):null,maxHours:hours?Number(hours[1]):null,genres:Object.keys(genres).filter(k=>genres[k].test(q)),platforms:Object.keys(platforms).filter(k=>platforms[k].test(q)),turkish:/\b(?:turkce|turkish)\b/.test(q),deals:/\b(?:indirim\w*|discount\w*|sale)\b/.test(q),free:/\b(?:ucretsiz|bedava|free)\b/.test(q)};
+}
+export function advisorRank(games, filters, {limit=12}={}) {
+  const f=filters||{}, best=new Map();
+  for(const g of Array.isArray(games)?games:[]){
+    if(!g||g.dlc||!finite(g.priceTry)||g.priceTry<0)continue;
+    if(f.budget!==null&&f.budget!==undefined&&g.priceTry>f.budget)continue;
+    if(f.free&&g.priceTry!==0)continue;
+    if(f.deals&&!(g.discount>0))continue;
+    if(f.turkish&&g.turkish!==true)continue;
+    if(f.platforms?.length&&!f.platforms.includes(g.platform))continue;
+    if(f.genres?.length&&!f.genres.some(x=>(g.genres||[]).includes(x)))continue;
+    if(f.maxHours!==null&&f.maxHours!==undefined&&(!finite(g.hours)||g.hours<=0||g.hours>f.maxHours))continue;
+    const k=g.key||g.id||baseTitle(g.name);
+    if(!k)continue;
+    const prev=best.get(k);if(!prev||g.priceTry<prev.priceTry)best.set(k,g);
+  }
+  return [...best.values()].sort((a,b)=>(finite(b.score)?b.score:-1)-(finite(a.score)?a.score:-1)||a.priceTry-b.priceTry).slice(0,limit);
+}

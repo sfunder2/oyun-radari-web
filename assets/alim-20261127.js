@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, buyEvidence, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, buyEvidence, advisorQuery, advisorRank, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -611,9 +611,40 @@ async function tabBasket(body, alive) {
   paint();
 }
 
+
+async function tabAdvisor(body, alive) {
+  body.innerHTML = `<p class="kh-lead">${T('Tür, mağaza, bütçe, dil, indirim ve oyun süresi için Türkçe veya İngilizce yaz. Danışman tanıdığı filtreleri gösterir; serbest sohbet yapan bir yapay zekâ değildir.', 'Describe genre, store, budget, language, discounts or length in Turkish or English. This is a rule-based advisor, not a conversational AI.')}</p><form class="al-box" data-advisor><label class="al-search">${T('Nasıl bir oyun arıyorsun?', 'What kind of game do you want?')}<input name="query" maxlength="240" required placeholder="${T('500 TL altında Türkçe RPG','RPG under 500 TRY')}" value=""></label><div class="al-actions"><button class="kh-btn" type="submit">${T('Oyun öner','Find games')}</button></div></form><div data-advisor-out aria-live="polite"></div>`;
+  const form=body.querySelector('[data-advisor]'),out=body.querySelector('[data-advisor-out]');
+  let run=0;
+  form.addEventListener('submit',async e=>{
+    e.preventDefault(); const ticket=++run;
+    const f=advisorQuery(new FormData(form).get('query'));
+    const bits=[];
+    if(f.budget!==null)bits.push(T('Bütçe: ','Budget: ')+money(f.budget));
+    if(f.maxHours!==null)bits.push(T('Süre en fazla ','Maximum length ')+f.maxHours+T(' saat',' hours'));
+    if(f.genres.length)bits.push(f.genres.map(genreLabel).join(', '));
+    if(f.platforms.length)bits.push(f.platforms.map(p=>trustOf(p).name).join(', '));
+    if(f.turkish)bits.push(T('Türkçe','Turkish'));
+    if(f.deals)bits.push(T('İndirimli','Discounted'));
+    if(f.free)bits.push(T('Ücretsiz','Free'));
+    if(!bits.length){out.innerHTML=empty('Tanıdığım filtre bulunamadı. Örnek: Steam RPG 500 TL, ücretsiz aksiyon, 10 saat macera.','No recognized filters. Try Steam RPG 500 TRY, free action, 10 hours adventure.');return;}
+    out.innerHTML=skeleton(4);
+    try {
+      const all=await marketPages({deals:f.deals,sort:'score'},3);
+      if(!alive()||ticket!==run)return;
+      const idx=ownedIndex(readOwned()),hidden=new Set(readFeed().hidden);
+      let pool=all.filter(g=>!ownedMatch(idx,g.name)&&!hidden.has(g.id));
+      if(f.maxHours!==null){const ttb=await ttbFor(pool.map(g=>g.key));pool=pool.map(g=>({...g,hours:hoursOf(ttb[g.key])}));}
+      if(!alive()||ticket!==run)return;
+      const rows=advisorRank(pool,f);
+      out.innerHTML=`<p class="kh-note"><b>${T('Anlaşılan filtreler: ','Recognized filters: ')}</b>${esc(bits.join(' · '))}</p><p class="kh-note">${T('En fazla üç katalog sayfası taranır; sonuçlar tüm kataloğu temsil etmez. Mağaza ve fiyatı satın almadan önce doğrula.','Up to three catalog pages are scanned; results are not exhaustive. Verify store and price before buying.')}</p>`+(rows.length?`<div class="kh-grid">${rows.map(g=>gameCard(g,{why:esc(bits.join(' · ')+(g.hours? ' · '+hoursText(g.hours):''))})).join('')}</div>`:empty('Bu örneklemde eşleşen oyun yok. Filtreleri azaltmayı dene.','No matching games in this sample. Try fewer filters.'));
+    }catch{if(alive()&&ticket===run)out.innerHTML=errorBox();}
+  });
+}
+
 // ---- Merkez penceresi ----
 const TABS = [
-  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'],
+  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'],
   ['calendar', 'Takvim', 'Calendar'], ['spend', 'Harcama', 'Spending'], ['subs', 'Abonelik', 'Subscriptions'], ['cph', 'Saat başı', 'Per hour'], ['shared', 'Ortak liste', 'Shared list'],
 ];
 let hub = null, hubTab = 'feed', renderToken = 0, lastFocus = null;
@@ -675,7 +706,7 @@ async function renderTab() {
   const token = ++renderToken, body = hub.querySelector('.kh-body');
   const alive = () => hub && token === renderToken;
   body.scrollTop = 0;
-  const tabs = { feed: tabFeed, basket: tabBasket, alarms: tabAlarms, import: tabImport, library: tabLibrary, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
+  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, alarms: tabAlarms, import: tabImport, library: tabLibrary, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
   try { await tabs[hubTab](body, alive); } catch { if (alive()) body.innerHTML = errorBox(); }
 }
 
