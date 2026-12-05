@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, discountIntelligence, collectionReport, editionOptions, weeklyPlan, valueLeague, wishlistPriority, playerMilestones, catalogQuality, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, terminalMovement, discountIntelligence, collectionReport, editionOptions, weeklyPlan, valueLeague, wishlistPriority, playerMilestones, catalogQuality, priceChartData, regionBands, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -129,7 +129,7 @@ async function lowOf(g) {
     const insights = priceInsights(history, g.priceTry, {scale});
     const intelligence = sameStore ? discountIntelligence(history,{current:g.price,original:g.original}) : null;
     const days = Math.round((Date.now() - Math.min(...rows.map(r => r.t))) / DAYMS);
-    return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days, insights, intelligence };
+    return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days, insights, intelligence, chart:priceChartData(history) };
   } catch { return { low: null, days: 0, high: null }; }
 }
 
@@ -952,6 +952,15 @@ function insightHtml(g,st) {
 }
 
 
+
+function historicalChartHtml(g,st){
+ const r=st.hist?.chart;if(!r)return '';
+ const fmt=v=>new Intl.NumberFormat(isEn()?'en-US':'tr-TR',{style:'currency',currency:['TRY','USD','EUR'].includes(g.currency)?g.currency:'TRY',maximumFractionDigits:2}).format(v);
+ const path=r.points.map((p,i)=>(!i||p.gap?'M':'L')+p.x+' '+p.y).join(' ');
+ const drops=r.points.filter(p=>p.drop);
+ return `<div class="al-sec rd-history"><h4>${T('Fiyat geçmişi · son 90 gün','Price history · last 90 days')}</h4><div class="rd-history-label"><span>${esc(fmt(r.max))}</span><span>${esc(fmt(r.min))}</span></div><svg viewBox="0 0 300 108" role="img" aria-label="${T('Kayıtlı fiyat grafiği, düşüş noktaları işaretli','Recorded price chart with drop markers')}"><path d="M12 12H288 M12 54H288 M12 96H288" stroke="currentColor" opacity=".15" fill="none"/><path d="${path}" stroke="currentColor" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>${drops.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" class="rd-drop"><title>${esc(p.day+' · '+fmt(p.price))}</title></circle>`).join('')}</svg><div class="rd-history-label"><span>${esc(r.points[0].day)}</span><span>${esc(r.points.at(-1).day)}</span></div><p class="kh-note">${T('İşaretler en az %10 düşüşü gösterir; üç günden uzun kayıt boşlukları çizgiyle birleştirilmez. Mağaza para birimindedir.','Markers show drops of at least 10%; gaps longer than three days are not connected. Original store currency.')}</p>${drops.length?`<details><summary>${T('Düşüş kayıtları','Drop records')} (${drops.length})</summary><ul class="al-list">${drops.map(p=>`<li>${esc(p.day)} · ${esc(fmt(p.price))}</li>`).join('')}</ul></details>`:''}</div>`;
+}
+
 function intelligenceHtml(g,st){
   const r=st.hist?.intelligence;
   if(!r)return '';
@@ -986,7 +995,7 @@ function regionalHtml(g, st) {
   const c = cheapestRegion(reg.countries, g.priceTry);
   if (!c) return `<div class="al-sec"><h4>${T('Bölgeler arası en ucuz', 'Cheapest region')}</h4><p class="kh-note">${T('Bu oyun için karşılaştırılabilir ülke fiyatı yok.', 'No comparable country prices for this game.')}</p></div>`;
   return `<div class="al-sec"><h4>${T('Bölgeler arası en ucuz', 'Cheapest region')}</h4><p><b>${esc(c.best.name)}</b>: ${esc(money(c.best.price_try))} ${c.worth ? `<span class="al-chip" data-tone="ok">${T(`Türkiye’den %${c.pct} ucuz (${money(c.save)})`, `${c.pct}% cheaper than Türkiye (${money(c.save)})`)}</span>` : `<span class="al-chip">${T('Türkiye fiyatı da makul', 'Türkiye is about as cheap')}</span>`}</p>
-<ul class="al-offers">${c.ranked.slice(0, 6).map(x => `<li><span>${esc(x.name)}</span><b>${esc(money(x.price_try))}</b></li>`).join('')}</ul><p class="kh-note">${T('TL karşılığı güncel kurla hesaplanır. Kart komisyonu, ülke kısıtı ve hesap bölgesi şartı dahil değildir.', 'TRY equivalents use the current rate. Card fees, country restrictions and account-region rules are not included.')}</p></div>`;
+<div class="rd-region-grid">${regionBands(reg.countries).map(x=>`<div class="rd-region" data-band="${x.band}"><b>${esc(x.name)}</b><strong>${esc(money(x.price_try))}</strong><small>${T("Fiyat bandı","Price band")} ${x.band+1}/5</small></div>`).join('')}</div><p class="kh-note">${T("1: düşük fiyat · 5: yüksek fiyat. Yalnız karşılaştırılabilir ülkeler.","1: lower price · 5: higher price. Comparable countries only.")}</p><p class="kh-note">${T('TL karşılığı güncel kurla hesaplanır. Kart komisyonu, ülke kısıtı ve hesap bölgesi şartı dahil değildir.', 'TRY equivalents use the current rate. Card fees, country restrictions and account-region rules are not included.')}</p></div>`;
 }
 function bundleHtml(g, st) {
   const b = st.bundle;
@@ -1033,7 +1042,7 @@ function paintDetail(m, st) {
     const anchor = m.querySelector(':scope>.kh-detail') || m.querySelector(':scope>.pricecompare');
     if (anchor) anchor.after(el); else m.append(el);
   }
-  const html = `<h3>${svg('guide', 15)} ${T('Alım rehberi', 'Buying guide')}</h3>${ownedBanner(g)}${scoreCard(g, st)}${insightHtml(g, st)}${intelligenceHtml(g, st)}${alarmHtml(g)}${bundleHtml(g, st)}${regionalHtml(g, st)}${offersHtml(g, st)}${checkHtml(g, st)}`;
+  const html = `<h3>${svg('guide', 15)} ${T('Alım rehberi', 'Buying guide')}</h3>${ownedBanner(g)}${scoreCard(g, st)}${insightHtml(g, st)}${historicalChartHtml(g,st)}${intelligenceHtml(g, st)}${alarmHtml(g)}${bundleHtml(g, st)}${regionalHtml(g, st)}${offersHtml(g, st)}${checkHtml(g, st)}`;
   const sig = html + (isEn() ? 'en' : 'tr');
   if (el.dataset.sig === sig) return;
   el.dataset.sig = sig;

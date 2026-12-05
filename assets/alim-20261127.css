@@ -125,3 +125,15 @@
 .rd-week p{font-size:13px;line-height:1.5}
 
 .rd-player-card{border:1px solid var(--line);border-radius:20px;padding:20px;background:linear-gradient(130deg,color-mix(in srgb,var(--lime) 12%,var(--bg)),var(--bg));display:grid;gap:12px}.rd-player-card h3,.rd-player-card p{margin:0}.rd-player-card .al-stats{margin:0}.rd-player-card .kh-chips{flex-wrap:wrap}
+
+/* Recorded price history and regional heat grid. Numeric labels accompany every color. */
+.rd-history{display:grid;gap:8px}
+.rd-history svg{display:block;width:100%;height:auto;max-height:240px;color:var(--ink)}
+.rd-history .rd-drop{fill:var(--ui-good,#36c98d);stroke:var(--bg);stroke-width:1.5}
+.rd-history-label{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.rd-history details summary{cursor:pointer;min-height:36px;line-height:1.5}
+.rd-region-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:9px}
+.rd-region{display:grid;gap:6px;border:1px solid var(--line);border-inline-start:4px solid var(--rd-band);padding:12px;border-radius:10px;background:color-mix(in srgb,var(--rd-band) 12%,var(--bg));overflow-wrap:anywhere}
+.rd-region[data-band="0"]{--rd-band:#36c98d}.rd-region[data-band="1"]{--rd-band:#80baba}.rd-region[data-band="2"]{--rd-band:#b7b8a1}.rd-region[data-band="3"]{--rd-band:#e0a64d}.rd-region[data-band="4"]{--rd-band:#e27d65}
+.rd-region strong{font-variant-numeric:tabular-nums}.rd-region small{color:var(--muted)}
+@media(forced-colors:active){.rd-region{border-color:CanvasText}.rd-history .rd-drop{fill:Highlight;stroke:Canvas}}
