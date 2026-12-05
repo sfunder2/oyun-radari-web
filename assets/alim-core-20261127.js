@@ -314,3 +314,46 @@ export function commonGames(mine, theirs) {
   for (const t of theirs || []) (idx.has(baseTitle(t.name)) ? common : onlyTheirs).push(t);
   return { common, onlyTheirs };
 }
+
+/** Budget basket: exact 0/1 optimization over a bounded candidate set.
+ * Prices rounded UP to whole TRY for conservative budgeting; quality is an editorial utility, not AI.
+ * Unknown prices/ratings excluded; one title only. No purchase is performed.
+ */
+export function budgetBasket(games, budget, { mode = 'quality', limit = 5 } = {}) {
+  if (!finite(budget) || budget < 0 || budget > 20000) return null;
+  const cap = Math.floor(budget);
+  limit = Math.max(1, Math.min(10, Math.floor(limit) || 5));
+  const unique = new Map();
+  for (const g of Array.isArray(games) ? games : []) {
+    if (!g || g.dlc || g.free || !finite(g.priceTry) || g.priceTry <= 0 || !finite(g.score) || g.score < 0 || g.score > 100) continue;
+    const k = g.key || baseTitle(g.name);
+    if (!k || Math.ceil(g.priceTry) > cap) continue;
+    const prev = unique.get(k);
+    if (!prev || g.priceTry < prev.priceTry) unique.set(k, g);
+  }
+  const utility = g => mode === 'count' ? 1000 + g.score : mode === 'discount' ? Math.max(1, Math.min(100, finite(g.discount) ? g.discount : 0)) : Math.max(1, g.score);
+  const all = [...unique.values()].sort((a,b) => utility(b)-utility(a) || a.priceTry-b.priceTry).slice(0,80);
+  const dp = Array.from({length:limit+1},()=>Array(cap+1).fill(null));
+  dp[0][0] = { value:0, items:[] };
+  for (const g of all) {
+    const cost=Math.ceil(g.priceTry);
+    for(let n=limit;n>=1;n--) for(let b=cap;b>=cost;b--){
+      const prev=dp[n-1][b-cost]; if(!prev)continue;
+      const value=prev.value+utility(g);
+      if(!dp[n][b] || value>dp[n][b].value) dp[n][b]={value,items:[...prev.items,g]};
+    }
+  }
+  let best=dp[0][0], spent=0;
+  for(let n=1;n<=limit;n++) for(let b=0;b<=cap;b++){
+    const x=dp[n][b]; if(x && (x.value>best.value || (x.value===best.value && b<spent))){best=x;spent=b;}
+  }
+  const total=r2(best.items.reduce((s,g)=>s+g.priceTry,0));
+  return {items:best.items,total,remaining:r2(budget-total),considered:all.length,eligible:unique.size,mode};
+}
+/** Evidence coverage, not a probability or forecast confidence. */
+export function buyEvidence(result) {
+  if (!result || !Array.isArray(result.parts)) return null;
+  const keys = new Set(result.parts.map(p=>p.key));
+  const weight = result.parts.reduce((s,p)=>s+p.weight,0);
+  return {coverage:Math.min(100,Math.round(weight)), history:keys.has('low'), level:weight>=75 && keys.has('low')?'high':weight>=45?'medium':'low'};
+}
