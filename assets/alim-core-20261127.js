@@ -407,3 +407,9 @@ export function priceInsights(rows, current, {now=Date.now(),scale=1}={}) {
   const state=age>7?'stale':level==='low'?'insufficient':current<=low*1.005?'near-low':current>median*1.1?'above-median':'middle';
   return {count:list.length,recentCount:recent.length,age,span,level,state,low:r2(low),high:r2(high),median:r2(median),gap:r2(current-low)};
 }
+
+/** Alternative baskets exclude previously shown titles, never silently recycle them. */
+export function alternativeBasket(games,budget,options={},seen=[]) {
+  const excluded=new Set(seen);
+  return budgetBasket((Array.isArray(games)?games:[]).filter(g=>g&&!excluded.has(g.key||baseTitle(g.name))),budget,options);
+}
