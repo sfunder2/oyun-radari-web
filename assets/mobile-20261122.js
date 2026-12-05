@@ -132,7 +132,10 @@ function syncChips() {
   box.replaceChildren(...src.map((b) => {
     const c = document.createElement('button');
     c.type = 'button'; c.className = 'mx-chip';
-    c.innerHTML = `<span>${b.firstChild ? b.firstChild.textContent : ''}</span>${svg('close', 12)}`;
+    const label = document.createElement('span');
+    label.textContent = b.firstChild ? b.firstChild.textContent : '';
+    c.append(label);
+    c.insertAdjacentHTML('beforeend', svg('close', 12));
     c.setAttribute('aria-label', b.getAttribute('aria-label') || '');
     c.addEventListener('click', () => { b.click(); setTimeout(syncChips, 60); });
     return c;
@@ -192,7 +195,7 @@ function setupGestures() {
   document.body.append(edge, ptr);
   let mode = null, sx = 0, sy = 0, row = null, dx = 0, dyy = 0;
   const FAVSEL = '.deal-list-row, .ux-grid>*, .cataloggrid>*';
-  const blocked = () => sheetOpen || $('.menu-overlay') || document.documentElement.classList.contains('mx-lock');
+  const blocked = () => sheetOpen || $('.menu-overlay,.dx-lb,.ct-overlay,.modal.game-detail') || document.documentElement.classList.contains('mx-lock');
   const favOf = (r) => r.querySelector('button.heart, .favbtn, button[aria-label^="Favorilere"], button[aria-label^="Favorilerden"], button[aria-label^="Add to"], button[aria-label^="Remove"]');
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || !mq.matches || blocked()) { mode = null; return; }
@@ -204,6 +207,7 @@ function setupGestures() {
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (!mode || mode === 'pending') return;
+    if (e.touches.length !== 1) { end(false); return; }
     const t = e.touches[0]; dx = t.clientX - sx; dyy = t.clientY - sy;
     if (mode.endsWith('-p')) {
       if (Math.abs(dx) < 10 && Math.abs(dyy) < 10) return;
@@ -229,18 +233,18 @@ function setupGestures() {
       ptr.classList.toggle('mx-hit', d > 70);
     }
   }, { passive: false });
-  const end = () => {
-    if (mode === 'back') { if (dx > 90) { buzz(); goBack(); } edge.style.opacity = 0; edge.style.transform = ''; edge.classList.remove('mx-hit'); }
+  const end = (commit = true) => {
+    if (mode === 'back') { if (commit && dx > 90) { buzz(); goBack(); } edge.style.opacity = 0; edge.style.transform = ''; edge.classList.remove('mx-hit'); }
     else if (mode === 'fav' && row) {
-      const hit = dx > 90; row.style.transition = ''; row.style.transform = ''; row.classList.remove('mx-swiping', 'mx-ready');
+      const hit = commit && dx > 90; row.style.transition = ''; row.style.transform = ''; row.classList.remove('mx-swiping', 'mx-ready');
       if (hit) { const b = favOf(row); if (b) { b.click(); buzz(14); const r = row; r.classList.add('mx-pop'); setTimeout(() => r.classList.remove('mx-pop'), 600); } }
     } else if (mode === 'ptr') {
-      if (dyy * 0.5 > 70) { ptr.classList.add('mx-spin'); buzz(10); setTimeout(() => location.reload(), reduce.matches ? 50 : 350); }
+      if (commit && dyy * 0.5 > 70) { ptr.classList.add('mx-spin'); buzz(10); setTimeout(() => location.reload(), reduce.matches ? 50 : 350); }
       else { ptr.style.opacity = 0; ptr.style.transform = ''; ptr.classList.remove('mx-hit'); }
     }
     mode = null; row = null;
   };
-  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  document.addEventListener('touchend', () => end(true)); document.addEventListener('touchcancel', () => end(false));
   if (standalone()) document.documentElement.classList.add('mx-gest');
 }
 
@@ -249,7 +253,7 @@ function boot() {
   buildDock(); setupGestures();
   let q = 0; const tick = () => { q = 0; refreshDock(); if (sheetOpen) syncChips(); };
   new MutationObserver(() => { q || (q = requestAnimationFrame(tick)); }).observe(document.getElementById('root'), { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current', 'class'] });
-  mq.addEventListener('change', () => { if (!mq.matches) closeNow(); refreshDock(); });
+  mq.addEventListener('change', () => { if (!mq.matches && sheetOpen) requestClose(); refreshDock(); });
   addEventListener('popstate', () => setTimeout(refreshDock, 0));
   refreshDock();
 }
