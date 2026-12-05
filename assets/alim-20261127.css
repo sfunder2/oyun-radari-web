@@ -107,3 +107,19 @@
 .rd-intel-reference b{font-size:21px;font-variant-numeric:tabular-nums}
 .rd-intel-reference small{color:var(--muted)}
 .rd-intel-warning{border:1px solid var(--line);border-inline-start:3px solid #d49a33;padding:12px;border-radius:8px;line-height:1.5}
+
+/* Collection and weekly planner — theme-aware and responsive */
+.rd-collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px}
+.rd-collection-list{display:grid;gap:8px}
+.rd-collection-card{display:grid;gap:10px;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.rd-collection-card>img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.rd-collection-card>div{padding:14px;min-width:0;overflow-wrap:anywhere}
+.rd-collection-card label,.rd-planner-inputs label{display:grid;gap:6px;font-size:13px}
+.rd-collection-card select,.rd-planner-inputs input{width:100%;min-width:0;min-height:44px;background:var(--panel,var(--bg));color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px}
+.rd-collection-list .rd-collection-card{grid-template-columns:1fr}
+.rd-collection-list .rd-collection-card:has(>img){grid-template-columns:100px minmax(0,1fr);align-items:center}
+.rd-collection-list .rd-collection-card>img{height:100%;object-fit:cover}
+.rd-planner-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;max-height:350px;overflow:auto;padding:4px}
+.rd-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:16px}
+.rd-week section{border:1px solid var(--line);border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.rd-week p{font-size:13px;line-height:1.5}
