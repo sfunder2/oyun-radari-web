@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+# Kişisel/oturum ekranları ve görünüm varyantları aynı sayfanın kopyasıdır; dizine girmesin.
+Disallow: /*?section=
+Disallow: /*?gorunum=
+Disallow: /*?token=
 
 Sitemap: https://oyunradari.com/sitemap.xml
