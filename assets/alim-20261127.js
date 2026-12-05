@@ -125,7 +125,8 @@ async function lowOf(g) {
     if (rows.length < 2 || !(g.price > 0)) return { low: null, days: 0, high: null };
     const scale = g.priceTry / g.price;
     const sameStore = g.raw && g.raw.platform === platOf(g) && g.platform === platOf(g) && (g.raw.currency || 'TRY') === g.currency;
-    const insights = sameStore ? priceInsights(history, g.priceTry, {scale}) : null;
+    if (!sameStore) return {low:null,days:0,high:null,insights:null,intelligence:null};
+    const insights = priceInsights(history, g.priceTry, {scale});
     const intelligence = sameStore ? discountIntelligence(history,{current:g.price,original:g.original}) : null;
     const days = Math.round((Date.now() - Math.min(...rows.map(r => r.t))) / DAYMS);
     return { low: Math.min(...rows.map(r => r.p)) * scale, high: Math.max(...rows.map(r => r.p)) * scale, days, insights, intelligence };
@@ -512,6 +513,13 @@ ${purchases.length ? `<div class="al-stats"><div><b>${esc(money(r.spent))}</b><s
 <p class="kh-note">${r.change === null ? T('Önceki ayla karşılaştırma için o ayda alım yok.', 'No purchases in the previous month to compare with.') : r.change === 0 ? T('Önceki ayla aynı.', 'Same as last month.') : r.change > 0 ? T(`Önceki aydan %${r.change} fazla.`, `${r.change}% more than last month.`) : T(`Önceki aydan %${-r.change} az.`, `${-r.change}% less than last month.`)}${r.biggest ? ' ' + T(`En büyük alım: ${r.biggest.name} (${money(r.biggest.amount)}).`, `Biggest purchase: ${r.biggest.name} (${money(r.biggest.amount)}).`) : ''}</p>
 <div class="al-bars" role="img" aria-label="${T('Son 6 ay harcama', 'Spending, last 6 months')}">${r.history.map(h => `<div class="al-bar${h.month === spendMonth ? ' on' : ''}"><i style="height:${Math.max(3, Math.round((h.spent / max) * 100))}%"></i><span>${esc(h.month.slice(5))}</span><small>${h.spent ? esc(money(h.spent)) : ''}</small></div>`).join('')}</div>
 <div class="al-actions"><button type="button" class="kh-btn" data-copy>${T('Özeti kopyala', 'Copy summary')}</button><button type="button" class="kh-btn ghost" data-csv>${T('CSV indir', 'Download CSV')}</button></div>` : empty('Henüz kayıtlı alım yok. Cüzdan koçunda alım ekleyince özet burada görünür.', 'No purchases logged yet. They show up here once you add them in the Wallet coach.')}`;
+  const budgetBox=document.createElement('section');budgetBox.className='al-box';
+  budgetBox.innerHTML=`<h3>${T('Aylık harcama hedefi','Monthly spending target')}</h3><form data-rd-budget><label class="al-search">${T('Aylık limit (TL)','Monthly limit (TRY)')}<input type="number" name="cap" min="0" max="1000000" step="1" required></label><button class="kh-btn" type="submit">${T('Kaydet','Save')}</button></form><p data-rd-budget-status role="status"></p>`;
+  body.prepend(budgetBox);
+  const budgetKey='radar-alim-monthly-limit-v1',input=budgetBox.querySelector('input'),out=budgetBox.querySelector('[data-rd-budget-status]');
+  const paintBudget=()=>{const cap=Number(input.value);out.textContent=cap>0?T('Kayıtlı harcama: ','Logged spending: ')+money(r.spent)+' / '+money(cap)+' · '+(r.spent>cap?T('Limit aşıldı: ','Over limit: ')+money(r.spent-cap):T('Kalan: ','Remaining: ')+money(cap-r.spent)):T('Limit belirlenmedi.','No limit set.');};
+  input.value=String(Math.max(0,Math.min(1000000,Number(jget(budgetKey,0))||0)));paintBudget();
+  budgetBox.querySelector('form').addEventListener('submit',e=>{e.preventDefault();jset(budgetKey,Number(input.value));paintBudget();});
   body.querySelector('[data-month]').addEventListener('change', e => { spendMonth = e.target.value; tabSpend(body); });
   body.querySelector('[data-copy]')?.addEventListener('click', async () => {
     const t = T(`${mname(r.month)}: ${r.count} alım, ${money(r.spent)} harcandı, indirimle ${money(r.saved)} tasarruf.`, `${mname(r.month)}: ${r.count} purchases, ${money(r.spent)} spent, ${money(r.saved)} saved by sales.`);
