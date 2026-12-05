@@ -1,0 +1,132 @@
+/* Mobil radar panosu (<=700px). Tek gezinme: alt sekme çubuğu. Masaüstü ve Sade etkilenmez (data-rd-mobile yalnız Klasik'te). */
+@media(max-width:700px){
+/* ---- Her temada: yüzen düğme yığınını kaldır, tek alt çubuk ---- */
+html.mx-on .vv-modeswitch.is-float,html.mx-on .hub-fab{display:none!important}
+html.mx-on .radar-landing-links>button:not(.rp-footer-link){display:none!important}
+html.mx-on .radar-landing-links{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;justify-content:center}
+html.mx-on .mx-ctx{justify-content:space-between;bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+html.mx-on .mx-ctx .mx-back{width:48px;min-width:48px;padding:0;justify-content:center}
+html.mx-on .mx-ctx .mx-back span{display:none}
+html.mx-on .mx-ctx .mx-fab{margin-left:auto;width:52px;min-width:52px;height:52px;padding:0;justify-content:center;gap:0}
+html.mx-on .mx-ctx .mx-fab .mx-fab-t{display:none}
+html.mx-on .mx-ctx .mx-fab .mx-badge{position:absolute;top:-4px;right:-4px;border:2px solid var(--bg,#090d12)}
+html.mx-on #root>header .header-search{display:inline-flex!important;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;padding:0;font-size:0;gap:0;border-radius:50%}
+html.mx-on #root>header .header-search>*:not(svg){display:none}
+html.mx-on #root>header .header-search svg{width:20px;height:20px;margin:0}
+html.mx-on #root>header .topbar{gap:8px}
+html.mx-on #root>header .topbar .brand{margin-right:auto}
+/* Menü içi görünüm anahtarı (yüzen anahtarın yeri) */
+.mx-look{display:grid;gap:8px;margin:18px 0 6px}
+.mx-look small{font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--muted,#8d97ad);text-transform:uppercase}
+.mx-look div{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;border:1px solid var(--line,#2a3644);background:color-mix(in srgb,var(--panel,#151d27) 70%,transparent)}
+.mx-look button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted,#8d97ad);font:inherit;font-weight:700;font-size:14px}
+.mx-look button[aria-pressed=true]{background:var(--lime,#b5f482);color:#13200a}
+.mx-look button:focus-visible{outline:2px solid var(--lime,#b5f482);outline-offset:2px}
+}
+
+@media(max-width:700px){
+html[data-rd-mobile]{--rd-surface:#161b27;--rd-surface-2:#1b2130;--rd-line:#262d3d;--rd-muted:#8d97ad;--rd-ink:#e9edf7;--rd-acc:var(--rd-choice,#b5f482)}
+/* ---- Açılış: dev logo ve yinelenen bağlantı çubuğu gider ---- */
+html[data-rd-mobile] main.radar-landing{display:block!important;padding:14px 12px calc(150px + env(safe-area-inset-bottom,0px))!important;min-height:0!important;box-sizing:border-box}
+html[data-rd-mobile] .radar-landing-inner{display:flex!important;flex-direction:column;width:100%;max-width:none;gap:0;align-items:stretch}
+html[data-rd-mobile] .radar-landing-inner>h1.brand{order:0;font-size:22px;margin:4px 0 14px;text-align:left;justify-content:flex-start}
+html[data-rd-mobile] .radar-landing-inner>.csearch{order:1}
+html[data-rd-mobile] .radar-landing-inner>.rd-board{order:2}
+html[data-rd-mobile] .radar-landing-inner>.hs-home{order:3}
+html[data-rd-mobile] .radar-landing-inner>.vz-fall{order:4;margin-top:28px}
+html[data-rd-mobile] .radar-landing-inner>.radar-landing-links{order:9;display:flex;justify-content:center;margin:24px 0 0;padding:0;background:none;border:0;box-shadow:none}
+html[data-rd-mobile] .radar-landing-links .rp-footer-link{min-height:44px;font-size:12.5px;color:var(--rd-muted)}
+html[data-rd-mobile] .radar-landing-links .fresh-pill{display:none}
+/* ---- Tek kompakt arama ---- */
+html[data-rd-mobile] .csearch{margin:0 0 16px!important;padding:0!important;max-width:none!important}
+html[data-rd-mobile] .csearch-title{display:none}
+html[data-rd-mobile] .csearch-bar{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px;border-radius:16px!important;background:var(--rd-surface)!important;border:1px solid var(--rd-line)!important;box-shadow:none!important}
+html[data-rd-mobile] .csearch-bar:focus-within{border-color:var(--rd-acc)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--rd-acc) 18%,transparent)!important}
+html[data-rd-mobile] .csearch-bar>svg{flex:0 0 20px;width:20px;height:20px;color:var(--rd-muted)}
+html[data-rd-mobile] .csearch-bar input,html[data-rd-mobile] .csearch-bar input:focus{flex:1;min-width:0;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;font-size:16px;color:var(--rd-ink)}
+html[data-rd-mobile] .csearch-kbd{display:none}
+html[data-rd-mobile] .csearch-go{flex:0 0 44px;width:44px;min-height:44px;padding:0;font-size:0;gap:0;border-radius:12px;background:var(--rd-acc);color:#13200a;border:0;box-shadow:none!important;display:grid;place-items:center}
+html[data-rd-mobile] .csearch-go>*{margin:0}
+html[data-rd-mobile] .csearch-go svg{width:20px;height:20px;margin:0;display:block;position:static}
+html[data-rd-mobile] .csearch-under:has(.csearch-status:empty){display:none}
+/* ---- Oyunlar sayfası: üstte pano, gereksiz bloklar gider ---- */
+html[data-rd-mobile] #root main>.breadcrumb,html[data-rd-mobile] #root main>.catalog-intro{display:none}
+html[data-rd-mobile] #root main>.simple-site-info{margin:0 0 10px;width:max-content}
+html[data-rd-mobile] #root main>.simple-site-info>summary{min-height:36px;padding:6px 14px;font-size:12px}
+html[data-rd-mobile][data-rd-board] .kh-home{display:none}
+/* ---- Radar panosu ---- */
+html[data-rd-mobile] .rd-board{display:block;margin:0 0 26px;min-width:0}
+html[data-rd-mobile] .rd-plat{display:flex;gap:8px;overflow-x:auto;margin:0 -12px 20px;padding:2px 12px 4px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html[data-rd-mobile] .rd-plat::-webkit-scrollbar{display:none}
+html[data-rd-mobile] .rd-plat button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--rd-line);background:var(--rd-surface);color:var(--rd-muted);font:inherit;font-size:14px;font-weight:650;transition:background .18s,color .18s,border-color .18s,transform .12s}
+html[data-rd-mobile] .rd-plat button:active{transform:scale(.97)}
+html[data-rd-mobile] .rd-plat button[aria-checked=true]{background:var(--rd-acc);border-color:transparent;color:#13200a}
+html[data-rd-mobile] .rd-plat button:focus-visible{outline:2px solid var(--rd-acc);outline-offset:2px}
+html[data-rd-mobile] .rd-board h3{font-size:18px;letter-spacing:-.015em;font-weight:700;color:var(--rd-ink);margin:0 0 12px}
+html[data-rd-mobile] .rd-pop{margin-bottom:30px}
+html[data-rd-mobile] .rd-pop-grid{display:grid;grid-auto-flow:column;grid-auto-columns:max(148px,40%);gap:12px;overflow-x:auto;margin:0 -12px;padding:0 12px 6px;scroll-snap-type:x mandatory;scroll-padding-left:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html[data-rd-mobile] .rd-pop-grid::-webkit-scrollbar{display:none}
+html[data-rd-mobile] .rd-pop-card{position:relative;scroll-snap-align:start;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--rd-surface);border:1px solid var(--rd-line);color:var(--rd-ink);text-decoration:none;min-width:0;transition:transform .12s}
+html[data-rd-mobile] .rd-pop-card:active{transform:scale(.98)}
+html[data-rd-mobile] .rd-pop-card img{width:100%;aspect-ratio:3/3.4;object-fit:cover;display:block;background:var(--rd-surface-2)}
+html[data-rd-mobile] .rd-ph{display:grid;place-items:center;font-weight:800;color:var(--rd-acc);background:linear-gradient(145deg,var(--rd-surface-2),var(--rd-surface))}
+html[data-rd-mobile] .rd-pop-img.rd-ph{aspect-ratio:3/3.4;font-size:42px}
+html[data-rd-mobile] .rd-rank{position:absolute;top:8px;left:8px;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(12,15,22,.78);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-rd-mobile] .rd-pop-body{display:grid;gap:3px;padding:10px 12px 12px}
+html[data-rd-mobile] .rd-pop-body b{font-size:13.5px;line-height:1.3;font-weight:650;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+html[data-rd-mobile] .rd-pop-body small{font-size:12.5px;color:var(--rd-muted);font-variant-numeric:tabular-nums}
+html[data-rd-mobile] .rd-blocks{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+html[data-rd-mobile] .rd-list{border:1px solid var(--rd-line);border-radius:16px;background:var(--rd-surface);overflow:hidden}
+html[data-rd-mobile] .rd-row{display:block;border-top:1px solid var(--rd-line)}
+html[data-rd-mobile] .rd-row:first-child{border-top:0}
+html[data-rd-mobile] .rd-row:nth-child(n+6){display:none}
+html[data-rd-mobile] .rd-store-link{display:none}
+html[data-rd-mobile] .rd-row-link{display:grid;grid-template-columns:60px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:68px;padding:8px 12px 8px 8px;color:var(--rd-ink);text-decoration:none;min-width:0;-webkit-tap-highlight-color:transparent;transition:background .12s}
+html[data-rd-mobile] .rd-row-link:active{background:var(--rd-surface-2)}
+html[data-rd-mobile] .rd-row-link:focus-visible{outline:2px solid var(--rd-acc);outline-offset:-2px}
+html[data-rd-mobile] .rd-row-img{width:60px;height:52px;object-fit:cover;border-radius:10px;background:var(--rd-surface-2)}
+html[data-rd-mobile] .rd-row-img.rd-ph{width:60px;height:52px;border-radius:10px;font-size:18px}
+html[data-rd-mobile] .rd-row-mid{display:grid;gap:2px;min-width:0}
+html[data-rd-mobile] .rd-row-mid b{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-rd-mobile] .rd-row-mid small{font-size:12px;color:var(--rd-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-rd-mobile] .rd-row-end{display:grid;justify-items:end;gap:4px;font-variant-numeric:tabular-nums}
+html[data-rd-mobile] .rd-badge{font-style:normal;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:color-mix(in srgb,var(--rd-acc) 20%,transparent);color:var(--rd-acc)}
+html[data-rd-mobile] .rd-row-end strong{font-size:15px;color:var(--rd-ink)}
+/* ---- Günün fırsatı: alçak şerit ---- */
+html[data-rd-mobile] .hs-home{display:flex;flex-direction:column;gap:26px;margin:0}
+html[data-rd-mobile][data-rd-board] .hs-home>.rd-featured,html[data-rd-mobile][data-rd-board] .hs-home>.hs-strip.fresh{display:none}
+html[data-rd-mobile] .hs-home>.hs-deals .hs-head{margin-bottom:10px}
+html[data-rd-mobile] .hs-home>.hs-deals .hs-head p{display:none}
+html[data-rd-mobile] .hs-showcase{border-radius:18px;background:var(--rd-surface);border:1px solid var(--rd-line);box-shadow:none}
+html[data-rd-mobile] .hs-slide{min-height:0}
+html[data-rd-mobile] .hs-slide-body{grid-template-columns:minmax(0,1fr) 78px;gap:12px;padding:14px 14px 44px;align-items:center}
+html[data-rd-mobile] .hs-slide-cover{display:block;width:78px;border-radius:10px}
+html[data-rd-mobile] .hs-slide-text{gap:6px}
+html[data-rd-mobile] .hs-slide h3{font-size:18px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:none}
+html[data-rd-mobile] .hs-slide-meta{display:none}
+html[data-rd-mobile] .hs-tag{font-size:10.5px;padding:3px 9px}
+html[data-rd-mobile] .hs-price{gap:8px;flex-wrap:nowrap}
+html[data-rd-mobile] .hs-price strong{font-size:20px}
+html[data-rd-mobile] .hs-price del{font-size:13px}
+html[data-rd-mobile] .hs-actions{display:flex;width:auto;gap:8px}
+html[data-rd-mobile] .hs-actions .hs-btn:not(.primary){display:none}
+html[data-rd-mobile] .hs-actions .hs-btn.primary{min-height:44px;padding:0 18px;background:var(--rd-acc);color:#13200a;border:0;font-size:14px}
+html[data-rd-mobile] .hs-arrow{display:none}
+html[data-rd-mobile] .hs-controls{position:absolute;left:0;right:0;bottom:6px;padding:0 8px;min-height:0;justify-content:center;gap:0}
+html[data-rd-mobile] .hs-controls .hs-icon{display:none}
+html[data-rd-mobile] .hs-slide::after{background:linear-gradient(180deg,#0b0f16a6,#0b0f16f2)}
+/* ---- Türler: yatay kaydırmalı çipler ---- */
+html[data-rd-mobile] .hs-genre-sec .hs-head p{display:none}
+html[data-rd-mobile] .hs-genres{display:grid;grid-auto-flow:column;grid-auto-columns:128px;grid-template-columns:none;gap:10px;overflow-x:auto;margin:0 -12px;padding:0 12px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+html[data-rd-mobile] .hs-genres::-webkit-scrollbar{display:none}
+html[data-rd-mobile] .hs-genre{scroll-snap-align:start;min-height:84px}
+html[data-rd-mobile] .hs-head h2{font-size:18px;font-weight:700;letter-spacing:-.015em}
+/* ---- Alt çubuk cilası ---- */
+html[data-rd-mobile] .mx-dock{background:color-mix(in srgb,#10141d 88%,transparent);border-top-color:var(--rd-line);border-radius:18px 18px 0 0}
+html[data-rd-mobile] .mx-dock button{min-height:54px;font-weight:650;transition:background .18s,color .18s,transform .12s}
+html[data-rd-mobile] .mx-dock button:active{transform:scale(.96)}
+html[data-rd-mobile] .mx-dock button[aria-current=page]{color:var(--rd-acc);background:color-mix(in srgb,var(--rd-acc) 14%,transparent)}
+html[data-rd-mobile] #root>header{background:color-mix(in srgb,#10141d 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+}
+@media(max-width:700px) and (prefers-reduced-motion:reduce){html[data-rd-mobile] *{transition:none!important}}
+@media(max-width:700px) and (min-width:420px){html[data-rd-mobile] .rd-pop-grid{grid-auto-columns:168px}html[data-rd-mobile] .hs-slide-body{grid-template-columns:minmax(0,1fr) 96px}html[data-rd-mobile] .hs-slide-cover{width:96px}}

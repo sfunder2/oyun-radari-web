@@ -133,7 +133,7 @@
   }
   function sync(){
     afterClose();
-    if(!root.hasAttribute('data-rd-desktop')){root.removeAttribute('data-rd-board');return;}
+    if(!root.hasAttribute('data-rd-desktop')&&!root.hasAttribute('data-rd-mobile')){document.querySelector('.rd-board')?.remove();root.removeAttribute('data-rd-board');return;}
     const q=new URLSearchParams(location.search),sec=q.get('section');
     const okPage=!q.get('alim')&&(!sec||sec==='all');
     if(!okPage){document.querySelector('.rd-board')?.remove();root.removeAttribute('data-rd-board');return;}
