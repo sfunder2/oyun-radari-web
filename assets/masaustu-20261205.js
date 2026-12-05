@@ -5,8 +5,8 @@
   const SB='https://dsosckshigzijnsxmlwh.supabase.co/rest/v1/rpc/search_market';
   const base='/oyun-radari-web/';
   const T={
-    tr:{all:'Tümü',pc:'PC',xbox:'Xbox',ps:'PlayStation',switch:'Switch',pop:'En popüler oyunlar',fresh:'Yeni fırsatlar',best:'En iyi fırsatlar',top:'Yüksek puanlı indirimler',cheap:'En ucuzlar',all2:'Tümünü gör',ago:['şimdi','dk önce','sa önce','gün önce'],aria:'Platform'},
-    en:{all:'All platforms',pc:'PC',xbox:'Xbox',ps:'PlayStation',switch:'Switch',pop:'Most popular games',fresh:'New deals',best:'Best deals',top:'Top-rated discounts',cheap:'Cheapest',all2:'See all',ago:['now','m ago','h ago','d ago'],aria:'Platform'}
+    tr:{all:'Tümü',pc:'PC',xbox:'Xbox',ps:'PlayStation',switch:'Switch',pop:'En popüler oyunlar',fresh:'Yeni fırsatlar',best:'En iyi fırsatlar',top:'Yüksek puanlı indirimler',cheap:'En ucuzlar',all2:'Tümünü gör',store:'Mağazada aç',ago:['şimdi','dk önce','sa önce','gün önce'],aria:'Platform'},
+    en:{all:'All platforms',pc:'PC',xbox:'Xbox',ps:'PlayStation',switch:'Switch',pop:'Most popular games',fresh:'New deals',best:'Best deals',top:'Top-rated discounts',cheap:'Cheapest',all2:'See all',store:'Open in store',ago:['now','m ago','h ago','d ago'],aria:'Platform'}
   };
   const STORE={steam:'Steam',gog:'GOG',epic:'Epic Games',xbox:'Xbox',playstation:'PlayStation Store',ps:'PlayStation Store',switch:'Nintendo eShop',humble:'Humble',fanatical:'Fanatical'};
   const group=p=>{p=String(p||'').toLowerCase();if(p.includes('xbox'))return'xbox';if(p.startsWith('play')||p==='ps'||p.startsWith('ps'))return'ps';if(p.includes('switch')||p.includes('nintendo'))return'switch';return'pc'};
@@ -30,6 +30,43 @@
   },true);
   const ph=(im,cls,name)=>{im.onerror=()=>{const d=el('span',cls+' rd-ph',(name||'?').trim().charAt(0).toUpperCase());im.replaceWith(d)}};
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+  const fold=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const waitFor=(fn,ms=8000)=>new Promise(res=>{const t0=Date.now();const tick=()=>{let v=null;try{v=fn()}catch{}if(v)return res(v);if(Date.now()-t0>ms)return res(null);setTimeout(tick,150)};tick()});
+  // Oyunu uygulamanın kendi aramasıyla bulup ayrıntı penceresini açar (mağazaya gitmeden).
+  let lastOpened='';
+  let wasModal=false;
+  function afterClose(){
+    const m=!!document.querySelector('.modal.game-detail');
+    if(wasModal&&!m&&lastOpened){
+      const input=document.querySelector('.csearch input');
+      if(input&&input.value===lastOpened){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'');input.dispatchEvent(new Event('input',{bubbles:true}));}
+      lastOpened='';
+    }
+    wasModal=m;
+  }
+  async function openDetail(name){
+    const input=document.querySelector('.csearch input');if(!input)return false;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,name);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.form?.requestSubmit();
+    lastOpened=name;
+    const want=fold(name);
+    const hit=await waitFor(()=>{
+      const titles=[...document.querySelectorAll('.storebrowser .deal-game b, .storebrowser .catalogcard h3')];
+      const t=titles.find(el=>fold(el.textContent)===want)||titles.find(el=>fold(el.textContent).startsWith(want));
+      return t?(t.closest('.deal-game')||t.closest('article')):null;
+    });
+    if(hit){hit.click();return true;}
+    return false;
+  }
+  // Sade tıklama: ayrıntı sayfası. Ctrl/Cmd/Shift/orta tık: tarayıcının varsayılanı (mağaza bağlantısı yeni sekmede).
+  function wire(a,name,url){
+    a.addEventListener('click',e=>{
+      if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      e.preventDefault();
+      openDetail(name).then(ok=>{if(!ok&&url)window.open(url,'_blank','noopener');});
+    });
+  }
   const cache={};
   async function load(){
     if(loading)return;
@@ -45,11 +82,15 @@
   }
   const uniq=(list)=>{const s=new Set();return list.filter(x=>{const k=x.title_key||x.name;if(s.has(k))return false;s.add(k);return true})};
   function row(x,t){
-    const a=el('a','rd-row');a.href=x.url||base;a.target='_blank';a.rel='noopener';
+    const wrap=el('div','rd-row');
+    const a=el('a','rd-row-link');a.href=x.url||base;a.target='_blank';a.rel='noopener';a.title=x.name;wire(a,x.name,x.url);
     const im=el('img','rd-row-img');im.loading='lazy';im.alt='';im.src=x.image||'';ph(im,'rd-row-img',x.name);
     const mid=el('span','rd-row-mid');mid.append(el('b','',x.name),el('small','',(STORE[String(x.platform).toLowerCase()]||x.platform||'')+(x.checked_at?' · '+ago(x.checked_at,t):'')));
     const end=el('span','rd-row-end');end.append(el('em','rd-badge','-%'+Math.round(x.discount_percent)),el('strong','',money(x.price,x.currency)));
-    a.append(im,mid,end);return a;
+    a.append(im,mid,end);
+    wrap.append(a);
+    if(x.url){const st=el('a','rd-store-link','↗');st.href=x.url;st.target='_blank';st.rel='noopener';st.title=t.store;st.setAttribute('aria-label',t.store+': '+x.name);wrap.append(st);}
+    return wrap;
   }
   function block(title,items,t,cls){
     const s=el('section','rd-block '+(cls||''));const h=el('h3','',title);s.append(h);
@@ -71,7 +112,7 @@
       const s=el('section','rd-pop');s.append(el('h3','',t.pop));
       const g=el('div','rd-pop-grid');
       pop.forEach((x,i)=>{
-        const a=el('a','rd-pop-card');a.href=x.url||base;a.target='_blank';a.rel='noopener';
+        const a=el('a','rd-pop-card');a.href=x.url||base;a.target='_blank';a.rel='noopener';wire(a,x.name,x.url);
         const im=el('img','');im.loading='lazy';im.alt='';im.src=x.image;ph(im,'rd-pop-img',x.name);
         const rank=el('span','rd-rank','#'+(i+1));
         const body=el('span','rd-pop-body');body.append(el('b','',x.name));
@@ -91,6 +132,7 @@
     root.setAttribute('data-rd-board','1');
   }
   function sync(){
+    afterClose();
     if(!root.hasAttribute('data-rd-desktop')){root.removeAttribute('data-rd-board');return;}
     const q=new URLSearchParams(location.search),sec=q.get('section');
     const okPage=!q.get('alim')&&(!sec||sec==='all');
