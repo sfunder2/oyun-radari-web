@@ -46,3 +46,19 @@ html.is-standalone body{overscroll-behavior-y:none}
 @media (max-width:700px){
  html.mx-on main:has(.simple-home)>.simple-site-info:not([open]){position:static;margin:0 0 6px;display:flex;justify-content:flex-end}
 }
+
+/* Mobile Pro: expanded touch screens, including unfolded phones and tablets. */
+@media (pointer:coarse) and (min-width:701px) and (max-width:1100px){
+ body #root .cataloggrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+ body #root .cataloggrid>*{min-width:0}
+ body #root .simple-primary-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body #root .simple-primary-filters select,body #root .simple-primary-filters input{min-width:0}
+ .modal.game-detail[data-dx]{width:calc(100% - 24px);max-height:calc(100dvh - 24px)}
+ .modal.game-detail[data-dx]>.dx-hero{padding-top:50px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ .modal.game-detail[data-dx] .dx-stage{width:min(100%,calc((100dvh - 88px) * 16 / 9))}
+ .dx-lb-stage{padding:12px 64px}
+ .ct-overlay{padding:4px 12px}
+ .ct-panel{max-height:calc(100dvh - 8px)}
+}

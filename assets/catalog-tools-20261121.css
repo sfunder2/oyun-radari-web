@@ -93,3 +93,10 @@ html.ct-lock{overflow:hidden}
  .ct-fields{grid-template-columns:1fr 1fr}
 }
 @media (prefers-reduced-motion:no-preference){.ct-panel{animation:ct-in .18s ease-out}@keyframes ct-in{from{opacity:0;transform:translateY(10px)}}}
+
+/* Mobile Pro: usable comparison and budget tools on narrow touch screens. */
+.ct-price,.ct-total b{font-variant-numeric:tabular-nums}
+.ct-body{scroll-padding-block:12px}
+.ct-tabs{scrollbar-width:thin}
+@media(max-width:400px){.ct-fields{grid-template-columns:minmax(0,1fr)}.ct-row{flex-wrap:wrap}.ct-txt{flex-basis:calc(100% - 60px)}.ct-price{margin-left:auto}.ct-open{min-width:44px;min-height:44px}}
+@media(pointer:coarse) and (min-width:701px){.ct-panel{width:min(960px,100%)}.ct-body{padding:18px 24px}.ct-tabs{padding-inline:24px}}
