@@ -1,17 +1,17 @@
-// Oyun Radarı service worker (v2).
+// Oyun Radarı service worker (v3).
 // Prices must stay live, so data (cross-origin REST calls) and HTML navigations always try the
-// network first. What is cached: the versioned static files under /assets/ (their names or ?v=
-// change on every release, so cache-first is safe) and the last good page shell, so the app opens
+// network first. Mutable assets revalidate; only generated content-hashed CSS is cache-first.
+// The last good public page shell is cached, so the app opens
 // offline with the offline bar instead of a browser error. Also handles Web Push notifications.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = 'radar-shell-' + VERSION;
 const STATIC = 'radar-static-' + VERSION;
 const BASE = '/oyun-radari-web/';
 const OFFLINE = BASE + 'offline.html';
 const PRECACHE = [OFFLINE, BASE + 'icons/icon-192.png', BASE + 'icons/icon.svg', BASE + 'manifest.webmanifest'];
 const STATIC_MAX = 160;
-// <name>-<8 hash chars>.js|css with a letter in the hash: content-addressed, so cache-first without revalidation.
-const HASHED = /\/assets\/[A-Za-z0-9_.-]+-(?=[A-Za-z0-9_-]*[A-Za-z_])[A-Za-z0-9_-]{8}\.(?:js|css)$/;
+// Only the deployment-generated CSS is guaranteed immutable. The retained JS bundle is edited in place.
+const HASHED = /\/assets\/site-[0-9a-f]{8}\.css$/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -41,8 +41,10 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const res = (await event.preloadResponse) || (await fetch(req));
-        if (res.ok && url.pathname === BASE) { const c = await caches.open(SHELL); c.put(BASE, res.clone()); }
+        const res = (await Promise.resolve(event.preloadResponse).catch(() => null)) || (await fetch(req, { cache: 'no-cache' }));
+        if (res.ok && url.pathname === BASE && !url.search && !url.hash) {
+          try { const c = await caches.open(SHELL); await c.put(BASE, res.clone()); } catch { /* cache failure must not block navigation */ }
+        }
         return res;
       } catch {
         const c = await caches.open(SHELL);
@@ -56,13 +58,16 @@ self.addEventListener('fetch', (event) => {
     const versioned = url.pathname.startsWith(BASE + 'assets/') || url.pathname.startsWith(BASE + 'icons/');
     if (!versioned) return;
     event.respondWith((async () => {
-      const c = await caches.open(STATIC);
-      const hit = await c.match(req);
+      let c, hit;
+      try { c = await caches.open(STATIC); hit = await c.match(req); } catch { /* storage unavailable */ }
       if (hit && HASHED.test(url.pathname)) return hit;
-      // Files without a hash in the name (…-20261122.js) can be re-published: refresh in background.
-      const net = fetch(req).then((res) => { if (res.ok) { c.put(req, res.clone()).then(() => trim(c)); } return res; }).catch(() => null);
-      if (hit) { event.waitUntil(net); return hit; }
-      return (await net) || (await caches.match(req)) || Response.error();
+      // Mutable JS/CSS must revalidate before use, to avoid mixing releases after a merge.
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res.ok && c) { try { await c.put(req, res.clone()); await trim(c); } catch {} }
+        if (res.ok || res.status < 500) return res;
+      } catch {}
+      return hit || Response.error();
     })());
   }
 });

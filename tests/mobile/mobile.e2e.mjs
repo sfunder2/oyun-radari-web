@@ -10,6 +10,8 @@ const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const VIEWS = {
   'telefon-360': { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   'iphone-390': devices['iPhone 13'],
+  'fold-884': { viewport: { width: 884, height: 1104 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  'landscape-844': { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   'tablet-768': { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
 };
 const SECTIONS = ['home', 'all', 'deals', 'fav', 'calendar', 'community', 'profile', 'changelog'];

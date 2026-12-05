@@ -70,13 +70,13 @@ function macminiAdminRpc(url, init) {
 function macminiEligible(url, init) {
   if (!url.startsWith(SUPABASE_REST)) return false;
   if (macminiAdminRpc(url, init)) return true;
-  const auth = String(init?.headers?.Authorization || '');
+  const auth = new Headers(init?.headers).get('Authorization') || '';
   const loggedIn = !!auth && auth !== 'Bearer ' + SUPABASE_KEY;
   const method = (init?.method || 'GET').toUpperCase();
   const rest = url.slice(SUPABASE_REST.length);
   // Girişli kullanıcıların herkese açık katalog okumaları da Mac mini'ye gider (Supabase yükünü azaltır). Kullanıcı jetonu Mac mini'ye gönderilmez (macminiCall anon anahtarı koyar). Kullanıcıya özel tablolar listede olmadığı için Supabase'te kalır.
   if (loggedIn && (method === 'GET' || method === 'HEAD') && !MACMINI_PUBLIC_TABLE.test(rest)) return false;
-  if (method === 'GET' || method === 'HEAD') return !rest.startsWith('rpc/') && !MACMINI_SKIP_TABLE.test(rest);
+  if (method === 'GET' || method === 'HEAD') return MACMINI_PUBLIC_TABLE.test(rest) && !MACMINI_SKIP_TABLE.test(rest);
   const m = method === 'POST' && rest.match(/^rpc\/([a-z_0-9]+)(?:\?|$)/);
   return !!m && MACMINI_READ_RPC.has(m[1]);
 }
@@ -85,8 +85,9 @@ function macminiEligible(url, init) {
 let macminiDownUntil = 0;
 async function macminiCall(realFetch, input, url, init) {
   if (Date.now() < macminiDownUntil && !macminiAdminRpc(url, init)) return null; // yönetici RPC'lerinin Supabase yedeği yok, hep dene
-  const headers = { ...(init?.headers || {}), Authorization: 'Bearer ' + MACMINI_ANON_KEY };
-  delete headers.apikey; // Supabase anahtarı Mac mini'ye gönderilmez
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', 'Bearer ' + MACMINI_ANON_KEY);
+  headers.delete('apikey'); // Supabase anahtarı Mac mini'ye gönderilmez
   const ctl = new AbortController();
   const userSignal = init?.signal;
   const onAbort = () => ctl.abort();
@@ -119,9 +120,9 @@ async function anonToken(force) {
 }
 
 function rewrite(url, init, token) {
-  const headers = { ...(init?.headers || {}) };
-  delete headers.apikey;
-  headers.Authorization = 'Bearer ' + token;
+  const headers = new Headers(init?.headers);
+  headers.delete('apikey');
+  headers.set('Authorization', 'Bearer ' + token);
   return [NEON_API + url.slice(SUPABASE_REST.length), { ...init, headers }];
 }
 
@@ -146,7 +147,7 @@ async function authCall(realFetch, url, init) {
   else if (name === 'user') {
     // Oturumdaki kullanıcı JWT'den okunur (ağ çağrısı yok).
     try {
-      const c = JSON.parse(atob(String(init?.headers?.Authorization || '').slice(7).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const c = JSON.parse(atob((new Headers(init?.headers).get('Authorization') || '').slice(7).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
       if (c.exp * 1000 > Date.now()) return new Response(JSON.stringify({ id: c.sub, email: c.email, role: 'authenticated', user_metadata: { display_name: c.name, name: c.name } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch {}
     return new Response('{"msg":"invalid"}', { status: 401 });
@@ -157,10 +158,10 @@ async function authCall(realFetch, url, init) {
 function functionCall(realFetch, url, init) {
   const rest = url.slice(SUPABASE_FN.length), m = rest.match(/^([^/?]+)(.*)$/), fn = NEON_FUNCTIONS[m?.[1]];
   if (!fn) return null;
-  const headers = { ...(init?.headers || {}) };
-  delete headers.apikey;
-  if (!fn.user) delete headers.Authorization;
-  if (fn.supabase && !fn.user) { headers.apikey = SUPABASE_KEY; headers.Authorization = 'Bearer ' + SUPABASE_KEY; }
+  const headers = new Headers(init?.headers);
+  headers.delete('apikey');
+  if (!fn.user) headers.delete('Authorization');
+  if (fn.supabase && !fn.user) { headers.set('apikey', SUPABASE_KEY); headers.set('Authorization', 'Bearer ' + SUPABASE_KEY); }
   return realFetch(fn.url.replace(/\/$/, '') + m[2], { ...init, headers, credentials: 'omit' });
 }
 
@@ -217,10 +218,11 @@ export function install(realFetch = globalThis.fetch) {
     if (url.startsWith(SUPABASE_AUTH) && neonEnabled()) return authCall(realFetch, url, init);
     if (url.startsWith(SUPABASE_FN) && neonEnabled()) { const r = functionCall(realFetch, url, init); if (r) return r; }
     if (!url.startsWith(SUPABASE_REST) || !neonEnabled()) return realFetch(input, init);
-    const auth = String(init?.headers?.Authorization || '');
+    const auth = new Headers(init?.headers).get('Authorization') || '';
     // Geçişten önce Supabase'ten alınmış eski oturum jetonu Neon'da "JWK not found" verir; anonim jetona düşülür.
     let old = false;
     try { old = String(JSON.parse(atob(auth.slice(7).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iss || '').includes('supabase'); } catch {}
+    if (old && (!['GET', 'HEAD'].includes((init?.method || 'GET').toUpperCase()) || !MACMINI_PUBLIC_TABLE.test(url.slice(SUPABASE_REST.length)))) return realFetch(input, init);
     const anon = !auth || auth === 'Bearer ' + SUPABASE_KEY || old;
     const send = async force => {
       const token = anon ? await anonToken(force) : auth.slice(7);
@@ -228,7 +230,7 @@ export function install(realFetch = globalThis.fetch) {
     };
     const r = await send(false);
     if (r.status === 401 && anon) return send(true);
-    if (r.status === 401 && !anon) { // kullanıcı jetonu reddedildi (bilinmeyen anahtar/süre): herkese açık okuma yine çalışsın
+    if (r.status === 401 && !anon && ['GET', 'HEAD'].includes((init?.method || 'GET').toUpperCase()) && MACMINI_PUBLIC_TABLE.test(url.slice(SUPABASE_REST.length))) { // yalnızca herkese açık katalog okumaları anonim tekrar denenebilir
       const t = await anonToken(false);
       return realFetch(...rewrite(url, init, t));
     }

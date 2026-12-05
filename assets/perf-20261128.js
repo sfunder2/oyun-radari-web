@@ -34,13 +34,18 @@
     if (sess > v.CLS) v.CLS = Math.round(sess * 1000) / 1000;
   });
   // INP: etkileşimlerin en yavaşı (çok az etkileşimde p98 ≈ en yavaş).
-  var inter = {};
+  var inter = new Map();
+  var interactionCount = 0;
   observe('event', function (e) {
     if (!e.interactionId) return;
-    var d = inter[e.interactionId];
-    if (!d || e.duration > d) inter[e.interactionId] = e.duration;
-    var all = Object.keys(inter).map(function (k) { return inter[k]; }).sort(function (a, b) { return b - a; });
-    v.INP = Math.round(all[Math.min(all.length - 1, Math.floor(all.length / 50))]);
+    var d = inter.get(e.interactionId);
+    if (d === undefined) interactionCount++;
+    if (d === undefined || e.duration > d) inter.set(e.interactionId, e.duration);
+    // Bound memory for long-running PWA sessions; retain the slowest 200 interactions.
+    var all = Array.from(inter.entries()).sort(function (a, b) { return b[1] - a[1]; });
+    if (all.length > 200) { inter.delete(all[all.length - 1][0]); all.pop(); }
+    var count = typeof performance.interactionCount === 'number' ? performance.interactionCount : Math.max(interactionCount, all.length);
+    v.INP = Math.round(all[Math.min(all.length - 1, Math.floor(count / 50))][1]);
   }, { durationThreshold: 40 });
 
   var reported = false;
@@ -103,16 +108,19 @@
   window.radarLite = { set: function (on) { if (on === null) { try { localStorage.removeItem('radar-lite'); } catch (e) {} } else set('radar-lite', on ? '1' : '0'); apply(); }, active: function () { return root.dataset.lite === '1'; } };
 
   // Veri tasarrufunda kaydırmayla gelen resimleri geç yükle ve düşük öncelikli yap.
-  function lazify(img) { if (!img.loading) img.loading = 'lazy'; if (!img.decoding) img.decoding = 'async'; if (!img.getAttribute('fetchpriority')) img.setAttribute('fetchpriority', 'low'); }
+  function lazify(img) { if (img.getAttribute('fetchpriority') === 'high' || img.loading === 'eager' || img.closest('.hs-showcase,.dx-stage')) return; if (!img.loading) img.loading = 'lazy'; if (!img.decoding) img.decoding = 'async'; if (!img.getAttribute('fetchpriority')) img.setAttribute('fetchpriority', 'low'); }
   var mo;
   function watchImages() {
     if (root.dataset.lite !== '1') { if (mo) { mo.disconnect(); mo = null; } return; }
     if (mo) return;
+    document.querySelectorAll('img').forEach(lazify);
     mo = new MutationObserver(function (list) { list.forEach(function (m) { m.addedNodes.forEach(function (n) {
       if (n.nodeType !== 1) return;
       if (n.tagName === 'IMG') lazify(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(lazify);
     }); }); });
     mo.observe(document.documentElement, { childList: true, subtree: true });
   }
-  setInterval(watchImages, 1500); watchImages();
+  if (c && c.addEventListener) c.addEventListener('change', watchImages);
+  new MutationObserver(watchImages).observe(root, { attributes: true, attributeFilter: ['data-lite'] });
+  watchImages();
 })();
