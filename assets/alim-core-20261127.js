@@ -319,7 +319,7 @@ export function commonGames(mine, theirs) {
  * Prices rounded UP to whole TRY for conservative budgeting; quality is an editorial utility, not AI.
  * Unknown prices/ratings excluded; one title only. No purchase is performed.
  */
-export function budgetBasket(games, budget, { mode = 'quality', limit = 5 } = {}) {
+export function budgetBasket(games, budget, { mode = 'quality', limit = 5, preferredGenres = [] } = {}) {
   if (!finite(budget) || budget < 0 || budget > 20000) return null;
   const cap = Math.floor(budget);
   limit = Math.max(1, Math.min(10, Math.floor(limit) || 5));
@@ -331,7 +331,7 @@ export function budgetBasket(games, budget, { mode = 'quality', limit = 5 } = {}
     const prev = unique.get(k);
     if (!prev || g.priceTry < prev.priceTry) unique.set(k, g);
   }
-  const utility = g => mode === 'count' ? 1000 + g.score : mode === 'discount' ? Math.max(1, Math.min(100, finite(g.discount) ? g.discount : 0)) : Math.max(1, g.score);
+  const utility = g => mode === 'taste' ? Math.max(1,g.score) + 40 * (g.genres || []).filter(x=>preferredGenres.includes(x)).length : mode === 'count' ? 1000 + g.score : mode === 'discount' ? Math.max(1, Math.min(100, finite(g.discount) ? g.discount : 0)) : Math.max(1, g.score);
   const all = [...unique.values()].sort((a,b) => utility(b)-utility(a) || a.priceTry-b.priceTry).slice(0,80);
   const dp = Array.from({length:limit+1},()=>Array(cap+1).fill(null));
   dp[0][0] = { value:0, items:[] };
@@ -412,4 +412,15 @@ export function priceInsights(rows, current, {now=Date.now(),scale=1}={}) {
 export function alternativeBasket(games,budget,options={},seen=[]) {
   const excluded=new Set(seen);
   return budgetBasket((Array.isArray(games)?games:[]).filter(g=>g&&!excluded.has(g.key||baseTitle(g.name))),budget,options);
+}
+
+/** Strict filters: missing evidence cannot satisfy a requested constraint. */
+export function basketFilter(games,f={}) {
+  return (Array.isArray(games)?games:[]).filter(g=>g &&
+    (!f.platform || g.platform===f.platform) &&
+    (!f.genre || (g.genres||[]).includes(f.genre)) &&
+    (!(f.minScore>0) || (finite(g.score)&&g.score>=f.minScore)) &&
+    (!(f.minDiscount>0) || (finite(g.discount)&&g.discount>=f.minDiscount)) &&
+    (!f.turkish || g.turkish===true) &&
+    (!(f.maxHours>0) || (finite(g.hours)&&g.hours>0&&g.hours<=f.maxHours)));
 }

@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, buyEvidence, advisorQuery, advisorRank, priceInsights, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, alternativeBasket, basketFilter, buyEvidence, advisorQuery, advisorRank, priceInsights, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -600,23 +600,48 @@ async function tabBasket(body, alive) {
   let candidates = all.filter(g => !ownedMatch(owned,g.name) && !hidden.has(g.id));
   body.innerHTML = `<p class="kh-lead">${T('Mevcut indirim verilerinden bütçene uygun oyun sepeti oluştur. Bu açıklanabilir bir hesaplama modelidir; üretken yapay zekâ değildir.', 'Build a basket from available deals. This is an explainable calculation, not generative AI.')}</p>
   <form class="al-box" data-basket><div class="al-row"><label>${T('Bütçe (TL)','Budget (TRY)')}<input name="budget" type="number" min="1" max="20000" step="1" required value="1000"></label>
-  <label>${T('Öncelik','Priority')}<select name="mode"><option value="quality">${T('Toplam oyun puanı','Total game score')}</option><option value="count">${T('Oyun sayısı','Game count')}</option><option value="discount">${T('Toplam indirim puanı','Total discount points')}</option></select></label>
+  <label>${T('Öncelik','Priority')}<select name="mode"><option value="quality">${T('Toplam oyun puanı','Total game score')}</option><option value="count">${T('Oyun sayısı','Game count')}</option><option value="taste">${T('Kişisel zevklerim','My taste')}</option><option value="discount">${T('Toplam indirim puanı','Total discount points')}</option></select></label>
   <label>${T('En fazla oyun','Maximum games')}<select name="limit"><option>3</option><option selected>5</option><option>10</option></select></label></div>
+  <div class="al-row"><label>${T('Mağaza','Store')}<select name="platform"><option value="">${T('Tümü','All')}</option>${['steam','playstation','xbox','switch','epic','gog'].map(x=>`<option value="${x}">${esc(trustOf(x).name)}</option>`).join('')}</select></label>
+  <label>${T('Tür','Genre')}<select name="genre"><option value="">${T('Tümü','All')}</option>${Object.keys(GENRE_EN).map(x=>`<option value="${esc(x)}">${esc(genreLabel(x))}</option>`).join('')}</select></label>
+  <label>${T('En az puan','Minimum score')}<select name="minScore"><option value="0">—</option><option>70</option><option>80</option><option>90</option></select></label>
+  <label>${T('En az indirim (%)','Minimum discount (%)')}<select name="minDiscount"><option value="0">—</option><option>25</option><option>50</option><option>75</option></select></label>
+  <label>${T('En fazla süre (saat)','Maximum length (hours)')}<select name="maxHours"><option value="0">—</option><option>5</option><option>10</option><option>20</option><option>40</option></select></label>
+  <label><input type="checkbox" name="turkish"> ${T('Türkçe dil desteği','Turkish language')}</label></div>
   <div class="al-actions"><button class="kh-btn" type="submit">${T('Sepet oluştur','Build basket')}</button><button class="kh-btn ghost" type="button" data-alternate>${T('Farklı oyunlar öner','Suggest different games')}</button><button class="kh-btn ghost" type="button" data-reset>${T('Önerileri sıfırla','Reset suggestions')}</button></div></form><div data-basket-result aria-live="polite"></div>`;
   const form=body.querySelector('[data-basket]'), out=body.querySelector('[data-basket-result]');
-  let seen=new Set(), lastSignature='';
-  const paint=(alternate=false)=>{
-    const d=new FormData(form), budget=Number(d.get('budget')), options={mode:d.get('mode'),limit:Number(d.get('limit'))};
-    const signature=JSON.stringify([budget,options]);
-    if(signature!==lastSignature){seen.clear();lastSignature=signature;}
-    const r=alternate?alternativeBasket(candidates,budget,options,[...seen]):budgetBasket(candidates,budget,options);
+  const historyKey='radar-alim-basket-history-v3';
+  let saved=jget(historyKey,{}); if(!saved||typeof saved!=='object'||Array.isArray(saved))saved={};
+  let run=0;
+  const paint=async(alternate=false,reset=false)=>{
+    const ticket=++run;
+    const d=new FormData(form), budget=Number(d.get('budget')), options={mode:d.get('mode'),limit:Number(d.get('limit')),preferredGenres:tasteProfile(jget('radar-experience-v1',{}),readFavs()).genres};
+    const filters={platform:d.get('platform'),genre:d.get('genre'),minScore:Number(d.get('minScore')),minDiscount:Number(d.get('minDiscount')),maxHours:Number(d.get('maxHours')),turkish:d.has('turkish')};
+    const signature=JSON.stringify([budget,options,filters]);
+    const seen=new Set(!reset&&Array.isArray(saved[signature])?saved[signature].filter(x=>typeof x==='string').slice(-500):[]);
+    let pool=basketFilter(candidates,{...filters,maxHours:0});
+    if(filters.maxHours>0){
+      out.innerHTML=skeleton(4);
+      const keys=[...new Set(pool.map(g=>g.key).filter(Boolean))];
+      const results={};
+      for(let i=0;i<keys.length;i+=80){
+        if(!alive()||ticket!==run)return;
+        Object.assign(results,await ttbFor(keys.slice(i,i+80)));
+      }
+      pool=pool.map(g=>({...g,hours:hoursOf(results[g.key])}));
+    }
+    if(!alive()||ticket!==run)return;
+    pool=basketFilter(pool,filters);
+    const r=alternate?alternativeBasket(pool,budget,options,[...seen]):budgetBasket(pool,budget,options);
     if(r?.items.length)for(const g of r.items)seen.add(g.key||baseTitle(g.name));
-    if(!r||!r.items.length){out.innerHTML=alternate?empty('Gösterilmemiş uygun oyun kalmadı. Bütçeyi değiştir veya önerileri sıfırla.','No unseen eligible games remain. Change budget or reset suggestions.'):empty('Bu bütçede puanı ve fiyatı bilinen oyun bulunamadı.','No rated games with known prices fit this budget.');return;}
+    delete saved[signature];saved[signature]=[...seen].slice(-500);
+    saved=Object.fromEntries(Object.entries(saved).slice(-20));jset(historyKey,saved);
+    if(!r||!r.items.length){out.innerHTML=alternate?empty('Gösterilmemiş uygun oyun kalmadı. Bütçeyi veya filtreleri değiştir ya da önerileri sıfırla.','No unseen eligible games remain. Change budget or filters, or reset suggestions.'):empty('Bu bütçede puanı ve fiyatı bilinen oyun bulunamadı.','No rated games with known prices fit this budget.');return;}
     out.innerHTML=`<div class="al-stats"><div><b>${r.items.length}</b><small>${T('Oyun','Games')}</small></div><div><b>${esc(money(r.total))}</b><small>${T('Toplam','Total')}</small></div><div><b>${esc(money(r.remaining))}</b><small>${T('Kalan bütçe','Remaining')}</small></div></div><p class="kh-note">${T(`${r.considered} aday incelendi; tüm katalog değil. Fiyatlar mağazada değişebilir; platform ve bölgeyi kontrol et.`,`${r.considered} candidates considered, not the entire catalog. Prices may change; check platform and region.`)}</p><div class="kh-grid">${r.items.map(g=>gameCard(g)).join('')}</div>`;
   };
   form.addEventListener('submit',e=>{e.preventDefault();paint(false);});
   form.querySelector('[data-alternate]').addEventListener('click',()=>{if(form.reportValidity())paint(true);});
-  form.querySelector('[data-reset]').addEventListener('click',()=>{seen.clear();if(form.reportValidity())paint(false);});
+  form.querySelector('[data-reset]').addEventListener('click',()=>{if(form.reportValidity())paint(false,true);});
   paint();
 }
 
