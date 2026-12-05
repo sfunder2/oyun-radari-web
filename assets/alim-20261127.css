@@ -123,3 +123,5 @@
 .rd-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:16px}
 .rd-week section{border:1px solid var(--line);border-radius:12px;padding:12px;overflow-wrap:anywhere}
 .rd-week p{font-size:13px;line-height:1.5}
+
+.rd-player-card{border:1px solid var(--line);border-radius:20px;padding:20px;background:linear-gradient(130deg,color-mix(in srgb,var(--lime) 12%,var(--bg)),var(--bg));display:grid;gap:12px}.rd-player-card h3,.rd-player-card p{margin:0}.rd-player-card .al-stats{margin:0}.rd-player-card .kh-chips{flex-wrap:wrap}
