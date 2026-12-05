@@ -6,7 +6,8 @@ const en = () => document.documentElement.lang === 'en';
 const T = (tr, e) => (en() ? e : tr);
 const $ = (s, r = document) => r.querySelector(s);
 const ICON = {
-  all: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  all: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   deals: '<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H8a2.5 2.5 0 010-5c2 0 4 2 4 5zM12 7h4a2.5 2.5 0 000-5c-2 0-4 2-4 5z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   fav: '<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/>',
@@ -29,16 +30,17 @@ function goBack() {
 }
 let dock, ctx, sheetRoot, fab, backBtn;
 const section = () => new URLSearchParams(location.search).get('section') || 'home';
-const canGoBack = () => !!(history.state && history.state.radarModal) || section() !== 'home';
+const DOCK_SECTIONS = ['home', 'all', 'deals', 'fav'];
+const canGoBack = () => !(history.state && history.state.radarModal) && (!DOCK_SECTIONS.includes(section()) && !$('.radar-landing'));
 
 function buildDock() {
   dock = document.createElement('nav');
   dock.className = 'mx-dock';
   dock.setAttribute('aria-label', T('Mobil gezinme', 'Mobile navigation'));
   const items = [
+    ['home', 'Ana sayfa', 'Home', () => ({ click: () => (history.state && history.state.radarModal ? history.back() : window.dispatchEvent(new CustomEvent('radar:navigate', { detail: 'home' }))) })],
     ['all', 'Oyunlar', 'Games', () => $('.bottom-nav button:nth-child(1)')],
     ['deals', 'Fırsatlar', 'Deals', () => $('.bottom-nav button:nth-child(2)')],
-    ['search', 'Ara', 'Search', () => $('#root header .header-search')],
     ['fav', 'İstek', 'Wishlist', () => $('.bottom-nav button:nth-child(3)')],
     ['menu', 'Menü', 'Menu', () => $('#root header .menu-button')],
   ];
@@ -51,7 +53,7 @@ function buildDock() {
   });
   ctx = document.createElement('div');
   ctx.className = 'mx-ctx';
-  ctx.innerHTML = `<button type="button" class="mx-back">${svg('back', 20)}<span></span></button><button type="button" class="mx-fab">${svg('filter', 18)}<span class="mx-fab-t"></span><b class="mx-badge" hidden></b></button>`;
+  ctx.innerHTML = `<button type="button" class="mx-back">${svg('back', 22)}<span></span></button><button type="button" class="mx-fab">${svg('filter', 18)}<span class="mx-fab-t"></span><b class="mx-badge" hidden></b></button>`;
   backBtn = $('.mx-back', ctx); fab = $('.mx-fab', ctx);
   backBtn.addEventListener('click', () => { buzz(); goBack(); });
   fab.addEventListener('click', openSheet);
@@ -59,23 +61,22 @@ function buildDock() {
 }
 
 function refreshDock() {
-  const on = mq.matches && !$('.radar-landing');
+  const on = mq.matches;
   document.documentElement.classList.toggle('mx-on', mq.matches);
   if (!dock) return;
   dock.hidden = ctx.hidden = !on;
   if (!on) return;
   dock.querySelectorAll('button').forEach((b) => { $('span', b).textContent = en() ? b.dataset.en : b.dataset.tr; });
   const nav = [...document.querySelectorAll('.bottom-nav button')];
-  ['all', 'deals', null, 'fav'].forEach((id, i) => {
-    if (!id) return;
+  const landing = !!$('.radar-landing');
+  [['home', null], ['all', 0], ['deals', 1], ['fav', 2]].forEach(([id, i]) => {
     const d = $(`[data-id=${id}]`, dock);
-    const cur = nav[i] && nav[i].getAttribute('aria-current') === 'page';
-    d.setAttribute('aria-current', cur ? 'page' : 'false');
+    const cur = id === 'home' ? landing : !landing && nav[i] && nav[i].getAttribute('aria-current') === 'page';
     if (cur) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current');
   });
   const hasFilters = !!$('.simple-home .simple-primary-filters') || !!sheetBody()?.children.length;
   const back = canGoBack();
-  backBtn.hidden = !back; $('span', backBtn).textContent = T('Geri', 'Back');
+  backBtn.hidden = !back; $('span', backBtn).textContent = T('Geri', 'Back'); backBtn.setAttribute('aria-label', T('Geri', 'Back'));
   fab.hidden = !hasFilters || !!(history.state && history.state.radarModal); $('.mx-fab-t', fab).textContent = T('Filtre', 'Filters');
   ctx.hidden = !(back || !fab.hidden);
   const n = activeCount();
@@ -200,7 +201,7 @@ function setupGestures() {
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || !mq.matches || blocked()) { mode = null; return; }
     const t = e.touches[0]; sx = t.clientX; sy = t.clientY; dx = dyy = 0; mode = 'pending'; row = null;
-    if (standalone() && sx < 24 && canGoBack()) { mode = 'back-p'; return; }
+    if (standalone() && sx < 24 && (canGoBack() || !!(history.state && history.state.radarModal))) { mode = 'back-p'; return; }
     const r = e.target.closest(FAVSEL);
     if (r && favOf(r)) { row = r; mode = 'fav-p'; return; }
     if (standalone() && window.scrollY <= 0 && !e.target.closest('input,select,textarea,.kh-rail,.tw-rail,.release-tabs')) mode = 'ptr-p';
