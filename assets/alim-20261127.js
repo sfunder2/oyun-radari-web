@@ -832,9 +832,21 @@ async function tabQuality(body,alive){
   body.innerHTML=`<p class="kh-lead">${T('Katalog örnekleminde eksik alan raporu; bağlantıların çalıştığını test etmez. Yalnız normalize edilebilen kayıtlar incelenir.','Missing field report for a catalog sample; does not test link availability. Only normalized rows are inspected.')}</p><div class="al-stats"><div><b>${r.checked}</b><small>${T('İncelenen','Checked')}</small></div><div><b>${r.issues.length}</b><small>${T('Eksik / sorunlu','Incomplete / flagged')}</small></div></div><ul class="al-list">${r.issues.map(x=>`<li class="al-item"><div class="al-main"><b>${esc(x.name)}</b><small>${esc(x.flags.map(k=>labels[k]).join(' · '))}</small></div></li>`).join('')||'<li>—</li>'}</ul>`;
 }
 
+
+function tabDesign(body){
+  const key='radar-display-v1',old=jget(key,{}),root=document.documentElement;
+  const opts={accent:[['default',T('Varsayılan','Default')],['violet',T('Mor','Violet')],['blue',T('Mavi','Blue')],['amber',T('Turuncu','Amber')]],cards:[['normal',T('Normal','Normal')],['compact',T('Kompakt','Compact')],['large',T('Büyük','Large')]],hand:[['right',T('Sağ','Right')],['left',T('Sol','Left')]]};
+  const fields=[['accent',T('Vurgu rengi','Accent color')],['cards',T('Kart boyutu','Card size')],['hand',T('Hızlı erişim eli','Quick access hand')]];
+  body.innerHTML=`<p class="kh-lead">${T('Tercihler bu cihazda saklanır. Yüksek kontrast ve Sade tema renkleri korunur.','Preferences stay on this device. High contrast and Simple theme colors are preserved.')}</p><form class="al-box" data-display>${fields.map(([k,label])=>`<label class="al-search">${label}<select name="${k}">${opts[k].map(([v,l])=>`<option value="${v}" ${old?.[k]===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}<label><input type="checkbox" name="large" ${old?.large===true?'checked':''}> ${T('Büyük ekran / uzak mesafe modu','Large-screen / distance mode')}</label><button class="kh-btn" type="submit">${T('Uygula','Apply')}</button></form><p role="status" data-display-status></p>`;
+  body.querySelector('[data-display]').addEventListener('submit',e=>{
+    e.preventDefault();const d=new FormData(e.currentTarget),prefs={accent:d.get('accent'),cards:d.get('cards'),hand:d.get('hand'),large:d.has('large')};
+    jset(key,prefs);window.dispatchEvent(new Event('radar:display'));body.querySelector('[data-display-status]').textContent=T('Tercihler kaydedildi.','Preferences saved.');
+  });
+}
+
 // ---- Merkez penceresi ----
 const TABS = [
-  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['terminal', 'Fiyat terminali', 'Price terminal'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'], ['collection', 'Koleksiyon Pro', 'Collection Pro'], ['editions', 'Sürümler', 'Editions'], ['planner', 'Oyun planı', 'Game planner'], ['explore', 'Radar dergisi', 'Radar magazine'], ['player', 'Oyuncu kartı', 'Player card'], ['wishbudget', 'İstek bütçesi', 'Wishlist budget'], ['quality', 'Veri kalitesi', 'Data quality'],
+  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['advisor', 'Oyun danışmanı', 'Game advisor'], ['terminal', 'Fiyat terminali', 'Price terminal'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'], ['collection', 'Koleksiyon Pro', 'Collection Pro'], ['editions', 'Sürümler', 'Editions'], ['planner', 'Oyun planı', 'Game planner'], ['explore', 'Radar dergisi', 'Radar magazine'], ['player', 'Oyuncu kartı', 'Player card'], ['wishbudget', 'İstek bütçesi', 'Wishlist budget'], ['quality', 'Veri kalitesi', 'Data quality'], ['display', 'Görünüm', 'Display'],
   ['calendar', 'Takvim', 'Calendar'], ['spend', 'Harcama', 'Spending'], ['subs', 'Abonelik', 'Subscriptions'], ['cph', 'Saat başı', 'Per hour'], ['shared', 'Ortak liste', 'Shared list'],
 ];
 let hub = null, hubTab = 'feed', renderToken = 0, lastFocus = null;
@@ -896,7 +908,7 @@ async function renderTab() {
   const token = ++renderToken, body = hub.querySelector('.kh-body');
   const alive = () => hub && token === renderToken;
   body.scrollTop = 0;
-  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, terminal: tabTerminal, alarms: tabAlarms, import: tabImport, library: tabLibrary, collection: tabCollection, editions: tabEditions, planner: tabPlanner, explore: tabExplore, player: tabPlayer, wishbudget: tabWishBudget, quality: tabQuality, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
+  const tabs = { feed: tabFeed, basket: tabBasket, advisor: tabAdvisor, terminal: tabTerminal, alarms: tabAlarms, import: tabImport, library: tabLibrary, collection: tabCollection, editions: tabEditions, planner: tabPlanner, explore: tabExplore, player: tabPlayer, wishbudget: tabWishBudget, quality: tabQuality, display: tabDesign, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
   try { await tabs[hubTab](body, alive); } catch { if (alive()) body.innerHTML = errorBox(); }
 }
 
