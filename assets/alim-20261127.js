@@ -6,7 +6,7 @@
 // Kişisel kayıtlar yalnız bu cihazda tutulur (radar-alim-*). Eksik veri üretilmez: veri yoksa "veri yok" yazılır.
 import {
   normTitle, baseTitle, cleanRule, alarmState, shouldNotify, parseWishlistText, matchName, cleanOwned, ownedIndex, ownedMatch,
-  bundleTotals, cheapestRegion, buyScore, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
+  bundleTotals, cheapestRegion, buyScore, budgetBasket, buyEvidence, VERDICT_TEXT, seasonIcs, dueSeasonReminders, seasonMark, trustOf, TRUST_TEXT, monthReport,
   purchasesCsv, SUBSCRIPTIONS, subscriptionPlan, rankByCostPerHour, feedAdjust, commonGames,
 } from './alim-core-20261127.js';
 import { normItem, hoursOf, costPerHour, costTier, TIER_TEXT, rankForYou, tasteProfile, worthSummary, encodeWishlist, decodeWishlist, GENRE_EN } from './kisisel-20261121.js';
@@ -589,9 +589,31 @@ async function tabShared(body) {
   });
 }
 
+
+async function tabBasket(body, alive) {
+  body.innerHTML = skeleton(6);
+  const all = await feedGames();
+  if (!alive()) return;
+  const owned = ownedIndex(readOwned()), hidden = new Set(readFeed().hidden);
+  const candidates = all.filter(g => !ownedMatch(owned,g.name) && !hidden.has(g.id));
+  body.innerHTML = `<p class="kh-lead">${T('Mevcut indirim verilerinden bütçene uygun oyun sepeti oluştur. Bu açıklanabilir bir hesaplama modelidir; üretken yapay zekâ değildir.', 'Build a basket from available deals. This is an explainable calculation, not generative AI.')}</p>
+  <form class="al-box" data-basket><div class="al-row"><label>${T('Bütçe (TL)','Budget (TRY)')}<input name="budget" type="number" min="1" max="20000" step="1" required value="1000"></label>
+  <label>${T('Öncelik','Priority')}<select name="mode"><option value="quality">${T('Toplam oyun puanı','Total game score')}</option><option value="count">${T('Oyun sayısı','Game count')}</option><option value="discount">${T('Toplam indirim puanı','Total discount points')}</option></select></label>
+  <label>${T('En fazla oyun','Maximum games')}<select name="limit"><option>3</option><option selected>5</option><option>10</option></select></label></div>
+  <button class="kh-btn" type="submit">${T('Sepet oluştur','Build basket')}</button></form><div data-basket-result aria-live="polite"></div>`;
+  const form=body.querySelector('[data-basket]'), out=body.querySelector('[data-basket-result]');
+  const paint=()=>{
+    const d=new FormData(form), r=budgetBasket(candidates,Number(d.get('budget')),{mode:d.get('mode'),limit:Number(d.get('limit'))});
+    if(!r||!r.items.length){out.innerHTML=empty('Bu bütçede puanı ve fiyatı bilinen oyun bulunamadı.','No rated games with known prices fit this budget.');return;}
+    out.innerHTML=`<div class="al-stats"><div><b>${r.items.length}</b><small>${T('Oyun','Games')}</small></div><div><b>${esc(money(r.total))}</b><small>${T('Toplam','Total')}</small></div><div><b>${esc(money(r.remaining))}</b><small>${T('Kalan bütçe','Remaining')}</small></div></div><p class="kh-note">${T(`${r.considered} aday incelendi; tüm katalog değil. Fiyatlar mağazada değişebilir; platform ve bölgeyi kontrol et.`,`${r.considered} candidates considered, not the entire catalog. Prices may change; check platform and region.`)}</p><div class="kh-grid">${r.items.map(g=>gameCard(g)).join('')}</div>`;
+  };
+  form.addEventListener('submit',e=>{e.preventDefault();paint();});
+  paint();
+}
+
 // ---- Merkez penceresi ----
 const TABS = [
-  ['feed', 'Akış', 'Feed'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'],
+  ['feed', 'Akış', 'Feed'], ['basket', 'Akıllı sepet', 'Smart basket'], ['alarms', 'Alarmlar', 'Alerts'], ['import', 'İçe aktar', 'Import'], ['library', 'Kütüphane', 'Library'],
   ['calendar', 'Takvim', 'Calendar'], ['spend', 'Harcama', 'Spending'], ['subs', 'Abonelik', 'Subscriptions'], ['cph', 'Saat başı', 'Per hour'], ['shared', 'Ortak liste', 'Shared list'],
 ];
 let hub = null, hubTab = 'feed', renderToken = 0, lastFocus = null;
@@ -653,7 +675,7 @@ async function renderTab() {
   const token = ++renderToken, body = hub.querySelector('.kh-body');
   const alive = () => hub && token === renderToken;
   body.scrollTop = 0;
-  const tabs = { feed: tabFeed, alarms: tabAlarms, import: tabImport, library: tabLibrary, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
+  const tabs = { feed: tabFeed, basket: tabBasket, alarms: tabAlarms, import: tabImport, library: tabLibrary, calendar: tabCalendar, spend: tabSpend, subs: tabSubs, cph: tabCph, shared: tabShared };
   try { await tabs[hubTab](body, alive); } catch { if (alive()) body.innerHTML = errorBox(); }
 }
 
@@ -683,8 +705,9 @@ function scoreCard(g, st) {
   const nextSale = (() => { const s = seasonsBetween(Date.now(), Date.now() + 400 * DAYMS)[0]; return s ? Math.max(0, Math.round((s.from - Date.now()) / DAYMS)) : null; })();
   const r = buyScore({ priceTry: g.priceTry, lowTry: st.hist?.low, lowDays: st.hist?.days, discount: g.discount, score: g.score, cph, worthPct: w.pct, nextSaleDays: nextSale });
   if (!r) return `<div class="al-score" data-v="none"><div class="al-ring"><b>—</b></div><div><b>${T('Almalı mıyım?', 'Should I buy?')}</b><p class="kh-note">${T('Skor için en az iki veri gerekir (fiyat geçmişi, puan, indirim…). Şu an yeterli veri yok.', 'The score needs at least two signals (price history, score, discount…). Not enough data yet.')}</p></div></div>`;
+  const evidence = buyEvidence(r);
   return `<div class="al-score" data-v="${r.verdict}"><div class="al-ring" style="--p:${r.total}"><b>${r.total}</b></div><div><b>${T('Almalı mıyım?', 'Should I buy?')} <span class="al-verdict">${esc(T(...VERDICT_TEXT[r.verdict]))}</span></b>
-<ul class="al-why">${r.parts.map(p => `<li data-good="${p.value >= 60}">${esc(T(p.tr, p.en))}</li>`).join('')}</ul><p class="kh-note">${T(`${r.known} sinyale dayanır; fiyat tahmini ya da tavsiye değildir.`, `Based on ${r.known} signals; not a price forecast or advice.`)}</p></div></div>`;
+<ul class="al-why">${r.parts.map(p => `<li data-good="${p.value >= 60}">${esc(T(p.tr, p.en))}</li>`).join('')}</ul><p class="kh-note">${T(`${r.known} sinyal · Veri kapsamı %${evidence.coverage}. Fiyat tahmini veya olasılık değildir.`, `${r.known} signals · Evidence coverage ${evidence.coverage}%. Not a forecast or probability.`)}</p></div></div>`;
 }
 function offersHtml(g, st) {
   const raws = [g.raw, ...(Array.isArray(g.raw?.offers) ? g.raw.offers : [])].filter(o => o && o.platform);
