@@ -14,6 +14,20 @@
   const money=(v,c)=>{if(v==null)return'';if(Number(v)===0)return root.lang==='en'?'Free':'Ücretsiz';const n=Number(v).toLocaleString(root.lang==='en'?'en-US':'tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});return(sym[c]||'')+n+(sym[c]?'':' '+(c||''))};
   const ago=(iso,t)=>{const m=Math.max(0,(Date.now()-new Date(iso))/6e4);if(!isFinite(m))return'';if(m<2)return t.ago[0];if(m<60)return Math.round(m)+' '+t.ago[1];if(m<1440)return Math.round(m/60)+' '+t.ago[2];return Math.round(m/1440)+' '+t.ago[3]};
   let data=null,loading=false,plat='all';
+  const STORE_FOR={all:'all',pc:'steam',xbox:'xbox',ps:'playstation',switch:'switch'};
+  const storeSel=()=>document.querySelector('.simple-primary-filters select');
+  const groupOfStore=v=>v==='all'||!v?'all':v==='xbox'?'xbox':v==='playstation'?'ps':v==='switch'?'switch':'pc';
+  function pushToCatalog(k){
+    const sel=storeSel();if(!sel)return;
+    const v=STORE_FOR[k];if(sel.value===v)return;
+    const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;
+    setter.call(sel,v);sel.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  document.addEventListener('change',e=>{
+    if(e.target!==storeSel())return;
+    const g=groupOfStore(e.target.value);
+    if(g!==plat){plat=g;render();}
+  },true);
   const ph=(im,cls,name)=>{im.onerror=()=>{const d=el('span',cls+' rd-ph',(name||'?').trim().charAt(0).toUpperCase());im.replaceWith(d)}};
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   async function load(){
@@ -42,7 +56,7 @@
     const bar=el('div','rd-plat');bar.setAttribute('role','radiogroup');bar.setAttribute('aria-label',t.aria);
     for(const k of['all','pc','xbox','ps','switch']){
       const b=el('button','',t[k]);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(plat===k));
-      b.onclick=()=>{plat=k;render();};bar.append(b);
+      b.onclick=()=>{plat=k;render();pushToCatalog(k);};bar.append(b);
     }
     host.append(bar);
     const pop=uniq(f(data.pop)).slice(0,5);
@@ -79,6 +93,7 @@
     if(!home||!cs){return;}
     if(!document.querySelector('.rd-board')){
       const host=el('div','rd-board');host.setAttribute('aria-live','polite');
+      const sel0=storeSel();if(sel0)plat=groupOfStore(sel0.value);
       cs.insertAdjacentElement('afterend',host);
       if(data)render();else load();
     }
