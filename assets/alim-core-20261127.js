@@ -562,3 +562,27 @@ export function catalogQuality(games){
   });
   return {checked:rows.length,issues:rows.filter(x=>x.flags.length)};
 }
+
+/** Historical chart uses calendar time, not equal spacing between observations. */
+export function priceChartData(rows,{now=Date.now(),days=90}={}){
+ const map=new Map(),start=Math.floor(now/DAY)*DAY-days*DAY;
+ for(const r of Array.isArray(rows)?rows:[]){
+  if(!r||typeof r.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.day))continue;
+  const t=Date.parse(r.day),p=num(r.price);
+  if(!finite(t)||new Date(t).toISOString().slice(0,10)!==r.day||t<start||t>now||p===null||p<0)continue;
+  if(!map.has(t))map.set(t,p);else if(map.get(t)!==p)map.set(t,null);
+ }
+ const sorted=[...map].filter(x=>x[1]!==null).sort((a,b)=>a[0]-b[0]);
+ if(sorted.length<2)return null;
+ const min=Math.min(...sorted.map(x=>x[1])),max=Math.max(...sorted.map(x=>x[1]));
+ const span=sorted.at(-1)[0]-sorted[0][0];
+ const points=sorted.map(([t,p],i)=>({day:new Date(t).toISOString().slice(0,10),price:p,x:r2(12+276*(t-sorted[0][0])/span),y:r2(max===min?54:96-84*(p-min)/(max-min)),gap:i>0&&t-sorted[i-1][0]>3*DAY,drop:i>0&&t-sorted[i-1][0]<=3*DAY&&sorted[i-1][1]>0&&p<=sorted[i-1][1]*.9}));
+ return {min,max,points};
+}
+/** Relative country price bands; no extrapolation to missing or stale countries. */
+export function regionBands(countries){
+ const rows=(Array.isArray(countries)?countries:[]).filter(c=>c&&c.status==='ok'&&!c.fx_stale&&finite(c.price_try)&&c.price_try>0);
+ if(!rows.length)return [];
+ const low=Math.min(...rows.map(x=>x.price_try)),high=Math.max(...rows.map(x=>x.price_try));
+ return rows.sort((a,b)=>a.price_try-b.price_try).map(x=>({...x,band:high===low?0:Math.min(4,Math.floor((x.price_try-low)/(high-low)*5))}));
+}
