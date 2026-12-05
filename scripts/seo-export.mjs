@@ -1,27 +1,48 @@
 // SALT-OKUNUR dışa aktarım: en çok mağazada satılan oyunların TL fiyatlarını data/seo-games.json dosyasına yazar.
-// Kullanım: SEO_DATABASE_URL=postgres://... node scripts/seo-export.mjs [adet=1000]
-// Yalnızca SELECT çalıştırır; hiçbir tabloya yazmaz.
-import { neon } from '@neondatabase/serverless';
-import { writeFileSync } from 'node:fs';
-const url = process.env.SEO_DATABASE_URL;
-if (!url) { console.error('SEO_DATABASE_URL gerekli (salt-okunur bağlantı önerilir)'); process.exit(1); }
+// Kaynak: Mac mini PostgREST'in herkese açık okuma uçları (sitenin kendi kullandığı anonim anahtar). Yazma yok, gizli anahtar yok.
+// Kullanım: node scripts/seo-export.mjs [adet=1000]
+//   SEO_API (varsayılan Mac mini adresi) ve SEO_ANON_KEY (varsayılan: neon-gateway içindeki herkese açık anahtar) ile değiştirilebilir.
+import { readFileSync, writeFileSync } from 'node:fs';
+const API = (process.env.SEO_API || 'https://arif-mac-mini.tail34cd8a.ts.net/rest/v1/').replace(/\/?$/, '/');
+const gw = readFileSync(new URL('../assets/neon-gateway-20261108c.js', import.meta.url), 'utf8');
+const KEY = process.env.SEO_ANON_KEY || (gw.match(/MACMINI_ANON_KEY = '([^']+)'/) || [])[1];
+if (!KEY) { console.error('Anonim anahtar bulunamadı'); process.exit(1); }
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+const PAGE = 1000;
+
+async function all(path) {
+  const rows = [];
+  for (let off = 0; ; off += PAGE) {
+    let r, err;
+    for (let a = 0; a < 4; a++) {
+      try { r = await fetch(`${API}${path}&limit=${PAGE}&offset=${off}`, { headers: H, signal: AbortSignal.timeout(30000) }); if (r.ok) break; err = 'HTTP ' + r.status; } catch (e) { err = e.message; }
+      r = null; await new Promise((ok) => setTimeout(ok, 1500 * 2 ** a));
+    }
+    if (!r) throw new Error(`${path.split('?')[0]} okunamadı: ${err}`);
+    const page = await r.json();
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
 const limit = Math.min(5000, Math.max(1, Number(process.argv[2]) || 1000));
-const sql = neon(url);
-const rows = await sql.query(`with o as (
-  select title_key, platform, name, image, price, original_price, discount_percent, checked_at from store_offers where currency='TRY' and price>0
-  union all
-  select title_key, 'playstation', name, image, price, original_price, discount_percent, checked_at from ps_products where title_key is not null and price>0
-), best as (
-  select distinct on (title_key, platform) * from o order by title_key, platform, price
-), g as (
-  select title_key, count(*) np from best group by 1 having count(*)>=5
-)
-select b.title_key k, (array_agg(b.name order by length(b.name)))[1] n,
-  (array_agg(b.image) filter (where b.image is not null))[1] img,
-  json_agg(json_build_array(b.platform, round(b.price,0), round(b.original_price,0), b.discount_percent) order by b.price) offers,
-  max(b.checked_at)::date d
-from best b join g using (title_key)
-group by b.title_key, g.np order by g.np desc, b.title_key limit ${limit}`);
-const games = rows.map(r => ({ k: r.k, n: r.n, i: r.img, d: String(r.d).slice(0, 10), o: r.offers }));
-writeFileSync(new URL('../data/seo-games.json', import.meta.url), JSON.stringify({ generated: new Date().toISOString(), source: 'neon public.store_offers (TRY) + public.ps_products', games }));
-console.log(games.length + ' oyun yazıldı');
+const store = await all('store_offers?select=platform,store_id,title_key,name,image,price,original_price,discount_percent,checked_at&currency=eq.TRY&price=gt.0&order=platform,store_id');
+const ps = await all('ps_products?select=id,title_key,name,image,price,original_price,discount_percent,checked_at&price=gt.0&title_key=not.is.null&order=id');
+const offers = [...store, ...ps.map((p) => ({ ...p, platform: 'playstation' }))];
+
+// başlık -> mağaza başına en ucuz teklif
+const byTitle = new Map();
+for (const o of offers) {
+  let t = byTitle.get(o.title_key); if (!t) byTitle.set(o.title_key, t = { k: o.title_key, names: [], img: null, best: new Map(), d: '' });
+  t.names.push(o.name); if (!t.img && o.image) t.img = o.image;
+  const day = String(o.checked_at || '').slice(0, 10); if (day > t.d) t.d = day;
+  const cur = t.best.get(o.platform); if (!cur || +o.price < +cur.price) t.best.set(o.platform, o);
+}
+const games = [...byTitle.values()].filter((t) => t.best.size >= 5)
+  .sort((a, b) => b.best.size - a.best.size || (a.k < b.k ? -1 : 1)).slice(0, limit)
+  .map((t) => ({
+    k: t.k, n: t.names.sort((a, b) => a.length - b.length)[0], i: t.img, d: t.d,
+    o: [...t.best.values()].sort((a, b) => a.price - b.price).map((o) => [o.platform, Math.round(o.price), o.original_price == null ? null : Math.round(o.original_price), o.discount_percent]),
+  }));
+writeFileSync(new URL('../data/seo-games.json', import.meta.url), JSON.stringify({ generated: new Date().toISOString(), source: 'Mac mini PostgREST: store_offers (TRY) + ps_products', games }));
+console.log(`${games.length} oyun yazıldı (${offers.length} teklif okundu)`);
