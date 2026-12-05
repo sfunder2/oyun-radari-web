@@ -492,6 +492,23 @@ if (BROWSER) {
   }
 
   /* ---- Açılış sayfasına bağlama ---- */
+
+  function premiumShelf(deals) {
+    const sec=h('section',{class:'rd-featured hs-sec'},head('deal',T('Öne çıkan fırsatlar','Featured deals'),T('Mevcut katalogdan seçilen indirimler','Selected discounts from the current catalog')));
+    const grid=h('div',{class:'rd-offer-grid'});
+    for(const o of deals){
+      grid.append(h('article',{class:'rd-offer'},
+        h('img',{src:o.hero||o.cover,alt:'',loading:'lazy',decoding:'async'}),
+        h('div',{class:'rd-offer-content'},
+          h('span',{class:'rd-offer-discount'},'−%'+o.pct),
+          h('h3',null,o.name),
+          h('small',null,platName(o.platform)+(o.score?' · '+T('Puan','Score')+' '+o.score:'')),
+          h('div',{class:'rd-offer-price'},h('del',null,money(o.original,o.currency)),h('strong',null,money(o.price,o.currency))),
+          h('button',{type:'button',class:'hs-btn primary',onclick:()=>openGame(o.name)},T('Ayrıntılar','Details')))));
+    }
+    sec.append(grid);return sec;
+  }
+
   function mountHome() {
     const inner = document.querySelector('main.radar-landing .radar-landing-inner');
     const have = document.querySelector('.hs-home');
@@ -522,6 +539,7 @@ if (BROWSER) {
       const deals = pickShowcase(rows, 5);
       if (!deals.length) { dealsSec.remove(); return; }
       dealsSec.replaceChildren(head('deal', T('Günün fırsatı', "Today's deal"), T('İndirimi ve puanı en iyi oyunlar', 'Best discount and score right now')), showcaseNode(deals));
+      dealsSec.after(premiumShelf(deals));
     }).catch(() => dealsSec.remove());
     loadReleases().then(rows => {
       if (!box.isConnected) return;

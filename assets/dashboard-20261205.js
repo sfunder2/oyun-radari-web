@@ -1,0 +1,42 @@
+// Desktop dashboard navigation. Existing React routes remain authoritative.
+(function(){
+  const root=document.documentElement;
+  const base='/oyun-radari-web/';
+  const links=[
+    ['home','⌂','Ana sayfa','Home',''],
+    ['all','▦','Oyunlar','Games','?section=all'],
+    ['deals','◇','Fırsatlar','Deals','?section=deals'],
+    ['fav','♡','İstek listesi','Wishlist','?section=fav'],
+    ['calendar','▣','Takvim','Calendar','?section=calendar'],
+    ['basket','⊞','Akıllı sepet','Smart basket','?alim=basket'],
+    ['advisor','✧','Oyun danışmanı','Game advisor','?alim=advisor'],
+    ['library','▤','Kütüphane','Library','?alim=library'],
+    ['feed','◎','Alım rehberi','Buying guide','?alim=feed'],
+    ['profile','○','Profil','Profile','?section=profile']
+  ];
+  const mq=matchMedia('(min-width:1200px)');
+  let side,signature='';
+  function sync(){
+    const on=mq.matches&&root.dataset.ui!=='sade'&&root.dataset.theme!=='oled'&&root.dataset.contrast!=='high';
+    root.toggleAttribute('data-rd-desktop',on);
+    if(!on){side?.remove();side=null;signature='';return;}
+    const q=new URLSearchParams(location.search),active=q.get('alim')||q.get('section')||'home',en=root.lang==='en';
+    const sig=active+'|'+en;
+    if(side?.isConnected&&sig===signature)return;
+    signature=sig;
+    if(!side?.isConnected){side=document.createElement('nav');side.className='rd-side';document.body.append(side);}
+    side.setAttribute('aria-label',en?'Dashboard navigation':'Panel gezinmesi');
+    const brand=document.createElement('a');brand.href=base;brand.className='rd-brand';brand.textContent='◉ Oyun Radarı';
+    const label=document.createElement('small');label.className='rd-nav-label';label.textContent=en?'EXPLORE':'KEŞFET';
+    side.replaceChildren(brand,label);
+    for(const [id,icon,tr,eng,url] of links){
+      const a=document.createElement('a');a.href=base+url;
+      const mark=document.createElement('span');mark.setAttribute('aria-hidden','true');mark.textContent=icon;
+      a.append(mark,document.createTextNode(en?eng:tr));
+      if(active===id)a.setAttribute('aria-current','page');
+      side.append(a);
+    }
+  }
+  const start=()=>{sync();mq.addEventListener('change',sync);addEventListener('popstate',sync);new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-ui','data-theme','data-contrast','lang']});let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync();});}}).observe(document.getElementById('root')||document.body,{childList:true,subtree:true});};
+  if(document.body)start();else addEventListener('DOMContentLoaded',start,{once:true});
+})();

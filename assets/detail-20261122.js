@@ -181,8 +181,8 @@ function buildTable(rows) {
   const cap = document.createElement("caption"); cap.className = "dx-sr"; cap.textContent = t("tableCap");
   tbl.append(cap);
   const head = document.createElement("thead");
-  head.innerHTML = "<tr><th scope=col></th><th scope=col></th><th scope=col></th><th scope=col></th></tr>";
-  [t("store"), t("price"), t("off"), t("diff")].forEach((x, i) => (head.firstChild.children[i].textContent = x));
+  head.innerHTML = "<tr><th scope=col></th><th scope=col></th><th scope=col></th><th scope=col></th><th scope=col class=rd-store-action></th></tr>";
+  [t("store"), t("price"), t("off"), t("diff"), t("open")].forEach((x, i) => (head.firstChild.children[i].textContent = x));
   tbl.append(head);
   const body = document.createElement("tbody");
   for (const r of rows) {
@@ -208,7 +208,9 @@ function buildTable(rows) {
       const d = r.num - min;
       c4.textContent = "+" + fmtTL(d) + (min > 0 ? " (+%" + Math.round((d / min) * 100) + ")" : "");
     } else c4.textContent = "—";
-    tr.append(c1, c2, c3, c4);
+    const c5 = document.createElement("td"); c5.className = "rd-store-action";
+    if (r.href) { const link = document.createElement("a"); link.href = r.href; link.target = "_blank"; link.rel = "noopener noreferrer"; link.className = "rd-store-button"; link.textContent = t("open"); link.setAttribute("aria-label", t("open") + " · " + r.store); c5.append(link); } else c5.textContent = "—";
+    tr.append(c1, c2, c3, c4, c5);
     if (r.href) tr.addEventListener("click", (ev) => { if (!ev.target.closest("a")) window.open(r.href, "_blank", "noopener,noreferrer"); });
     body.append(tr);
   }
