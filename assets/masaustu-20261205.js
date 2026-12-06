@@ -44,12 +44,20 @@
     }
     wasModal=m;
   }
-  async function openDetail(name){
+  // Doğrudan açılış: kartın elindeki search_market satırı uygulamanın kendi ayrıntı açıcısına verilir (arama yok, bekleme yok).
+  async function openDetail(name,item){
     const input=document.querySelector('.csearch input');if(!input)return false;
+    const direct=()=>{try{window.__rdOpen(item);return true;}catch(e){return false;}};
+    if(item&&typeof window.__rdOpen==='function'&&direct())return true;
+    // Katalog bileşeni henüz bağlanmadıysa onu bağlamak için arama gönderilir; ayrıntı, sonuçlar beklenmeden doğrudan açılır.
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,name);
     input.dispatchEvent(new Event('input',{bubbles:true}));
     input.form?.requestSubmit();
     lastOpened=name;
+    if(item){
+      const ready=await waitFor(()=>typeof window.__rdOpen==='function',2500);
+      if(ready&&direct())return true;
+    }
     const want=fold(name);
     const hit=await waitFor(()=>{
       const titles=[...document.querySelectorAll('.storebrowser .deal-game b, .storebrowser .catalogcard h3')];
@@ -60,11 +68,11 @@
     return false;
   }
   // Sade tıklama: ayrıntı sayfası. Ctrl/Cmd/Shift/orta tık: tarayıcının varsayılanı (mağaza bağlantısı yeni sekmede).
-  function wire(a,name,url){
+  function wire(a,name,url,item){
     a.addEventListener('click',e=>{
       if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
       e.preventDefault();
-      openDetail(name).then(ok=>{if(!ok&&url)window.open(url,'_blank','noopener');});
+      openDetail(name,item).then(ok=>{if(!ok&&url)window.open(url,'_blank','noopener');});
     });
   }
   const cache={};
@@ -83,7 +91,7 @@
   const uniq=(list)=>{const s=new Set();return list.filter(x=>{const k=x.title_key||x.name;if(s.has(k))return false;s.add(k);return true})};
   function row(x,t){
     const wrap=el('div','rd-row');
-    const a=el('a','rd-row-link');a.href=x.url||base;a.target='_blank';a.rel='noopener';a.title=x.name;wire(a,x.name,x.url);
+    const a=el('a','rd-row-link');a.href=x.url||base;a.target='_blank';a.rel='noopener';a.title=x.name;wire(a,x.name,x.url,x);
     const im=el('img','rd-row-img');im.loading='lazy';im.alt='';im.src=x.image||'';ph(im,'rd-row-img',x.name);
     const mid=el('span','rd-row-mid');mid.append(el('b','',x.name),el('small','',(STORE[String(x.platform).toLowerCase()]||x.platform||'')+(x.checked_at?' · '+ago(x.checked_at,t):'')));
     const end=el('span','rd-row-end');end.append(el('em','rd-badge','-%'+Math.round(x.discount_percent)),el('strong','',money(x.price,x.currency)));
@@ -112,7 +120,7 @@
       const s=el('section','rd-pop');s.append(el('h3','',t.pop));
       const g=el('div','rd-pop-grid');
       pop.forEach((x,i)=>{
-        const a=el('a','rd-pop-card');a.href=x.url||base;a.target='_blank';a.rel='noopener';wire(a,x.name,x.url);
+        const a=el('a','rd-pop-card');a.href=x.url||base;a.target='_blank';a.rel='noopener';wire(a,x.name,x.url,x);
         const im=el('img','');im.loading='lazy';im.alt='';im.src=x.image;ph(im,'rd-pop-img',x.name);
         const rank=el('span','rd-rank','#'+(i+1));
         const body=el('span','rd-pop-body');body.append(el('b','',x.name));
