@@ -26,8 +26,8 @@ async function all(path) {
 }
 
 const limit = Math.min(5000, Math.max(1, Number(process.argv[2]) || 1000));
-const store = await all('store_offers?select=platform,store_id,title_key,name,image,price,original_price,discount_percent,checked_at&currency=eq.TRY&price=gt.0&order=platform,store_id');
-const ps = await all('ps_products?select=id,title_key,name,image,price,original_price,discount_percent,checked_at&price=gt.0&title_key=not.is.null&order=id');
+const store = await all('store_offers?select=platform,store_id,title_key,name,image,price,original_price,discount_percent,checked_at,url&currency=eq.TRY&price=gt.0&order=platform,store_id');
+const ps = await all('ps_products?select=id,title_key,name,image,price,original_price,discount_percent,checked_at,url&price=gt.0&title_key=not.is.null&order=id');
 const offers = [...store, ...ps.map((p) => ({ ...p, platform: 'playstation' }))];
 
 // başlık -> mağaza başına en ucuz teklif
@@ -42,7 +42,7 @@ const games = [...byTitle.values()].filter((t) => t.best.size >= 5)
   .sort((a, b) => b.best.size - a.best.size || (a.k < b.k ? -1 : 1)).slice(0, limit)
   .map((t) => ({
     k: t.k, n: t.names.sort((a, b) => a.length - b.length)[0], i: t.img, d: t.d,
-    o: [...t.best.values()].sort((a, b) => a.price - b.price).map((o) => [o.platform, Math.round(o.price), o.original_price == null ? null : Math.round(o.original_price), o.discount_percent]),
+    o: [...t.best.values()].sort((a, b) => a.price - b.price).map((o) => [o.platform, Math.round(o.price), o.original_price == null ? null : Math.round(o.original_price), o.discount_percent, o.url]).slice(0, 10),
   }));
 writeFileSync(new URL('../data/seo-games.json', import.meta.url), JSON.stringify({ generated: new Date().toISOString(), source: 'Mac mini PostgREST: store_offers (TRY) + ps_products', games }));
 console.log(`${games.length} oyun yazıldı (${offers.length} teklif okundu)`);
