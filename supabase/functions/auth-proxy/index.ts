@@ -4,7 +4,8 @@
 const ALLOWED=new Set(['https://oyunradari.com','https://www.oyunradari.com','https://sfunder2.github.io','https://oyun-radari-tr.gokhangozcu.chatgpt.site','http://terminal.local:4173']);
 const env=(name:string)=>Deno.env.get(name)||'';
 const BASE=(env('NEON_AUTH_URL')||'https://ep-dry-tree-b90vvy12.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth').replace(/\/$/,'');
-const ORIGIN=[...ALLOWED][0],COOKIE='__Secure-neon-auth.session_token';
+// Neon'a giden Origin, Neon Auth'ta güvenilir alan adı olarak kayıtlı olmalı; oyunradari.com Neon'a eklenene dek sfunder2.github.io kullanılır.
+const ORIGIN=env('NEON_AUTH_ORIGIN')||'https://sfunder2.github.io',COOKIE='__Secure-neon-auth.session_token';
 const MESSAGES:Record<string,string>={INVALID_EMAIL_OR_PASSWORD:'Invalid login credentials',USER_ALREADY_EXISTS:'User already registered',USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:'User already registered',EMAIL_NOT_VERIFIED:'Email not confirmed',PASSWORD_TOO_SHORT:'Password should be at least 6 characters.',INVALID_TOKEN:'invalid token expired',INVALID_PASSWORD:'Invalid login credentials'};
 class Fail extends Error{status:number;constructor(msg:string,status=400){super(msg);this.status=status;}}
 async function neon(path:string,body:unknown,cookie='',method='POST'){
