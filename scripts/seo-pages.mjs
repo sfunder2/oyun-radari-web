@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sitePages } from './site-pages.mjs';
 
 export const SITE = 'https://oyunradari.com';
 // AdSense hesap doğrulaması / ileride reklam kodu (yayıncı kimliği ads.txt ile aynı)
@@ -28,7 +29,7 @@ export function withSlugs(games) {
 
 const CSS = ':root{color-scheme:dark light}*{box-sizing:border-box}body{margin:0;background:#090d12;color:#eef3f8;font:16px/1.6 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:light){body{background:#f8f6ff;color:#081018}a{color:#5b2fb8!important}th{color:#3a4657!important}td,th{border-color:#cec8e5!important}}main{max-width:860px;margin:0 auto;padding:24px 16px 48px}a{color:#c4f85b}nav a{font-weight:700;text-decoration:none}h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.2;margin:16px 0 8px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #2b3947}th{color:#a3afbf;font-weight:600;font-size:.85rem}td:last-child,th:last-child{text-align:right}.cta{display:inline-block;margin:8px 0 24px;padding:12px 18px;border-radius:12px;background:#c4f85b;color:#090d12!important;font-weight:800;text-decoration:none}img{max-width:100%;height:auto;border-radius:12px}small{opacity:.75}ul.l{columns:2 280px;padding-left:18px}';
 const head = (title, desc, canonical, extra = '') => `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d12"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${canonical}">${ADSENSE}<link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><meta property="og:type" content="website"><meta property="og:site_name" content="Oyun Radarı"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${SITE}/icons/og-image.png"><meta name="twitter:card" content="summary_large_image">${extra}<style>${CSS}</style></head><body><main><nav><a href="/">← Oyun Radarı</a> · <a href="/oyun/">Tüm oyunlar</a></nav>`;
-const foot = '<p><small>Fiyatlar Türk lirasıdır ve mağazalardan otomatik toplanır; satın almadan önce mağaza sayfasında doğrula.</small></p></main></body></html>';
+const foot = '<p><small>Fiyatlar Türk lirasıdır ve mağazalardan otomatik toplanır; satın almadan önce mağaza sayfasında doğrula.</small></p><footer><small><a href="/hakkinda/">Hakkında</a> · <a href="/gizlilik/">Gizlilik</a></small></footer></main></body></html>';
 
 export function gamePage(g) {
   const offers = g.o.map(([p, price, orig, disc]) => ({ p, price: +price, orig: orig == null ? null : +orig, disc: +disc || 0 })).sort((a, b) => a.price - b.price);
@@ -56,8 +57,8 @@ export function hubPage(games) {
 }
 
 const MAX_URLS = 45000;
-export function sitemaps(games, baseUrls = [SITE + '/']) {
-  const urls = [...baseUrls, SITE + '/oyun/', ...games.map((g) => `${SITE}/oyun/${g.slug}/`)];
+export function sitemaps(games, baseUrls = [SITE + '/'], extra = []) {
+  const urls = [...baseUrls, SITE + '/oyun/', ...extra, ...games.map((g) => `${SITE}/oyun/${g.slug}/`)];
   const wrap = (us) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${us.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join('\n')}\n</urlset>\n`;
   if (urls.length <= MAX_URLS) return { 'sitemap.xml': wrap(urls) };
   const files = {}, names = [];
@@ -71,7 +72,16 @@ export function build(out, dataFile) {
   const games = withSlugs(JSON.parse(readFileSync(dataFile, 'utf8')).games.filter((g) => g.n && Array.isArray(g.o) && g.o.length));
   for (const g of games) { const d = join(out, 'oyun', g.slug); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'index.html'), gamePage(g)); }
   writeFileSync(join(out, 'oyun', 'index.html'), hubPage(games));
-  for (const [f, body] of Object.entries(sitemaps(games))) writeFileSync(join(out, f), body);
+  let contact = '';
+  try { contact = JSON.parse(readFileSync(join(dataFile, '..', 'site.json'), 'utf8')).contactEmail || ''; } catch { /* e-posta tanımlı değil */ }
+  const extra = [];
+  for (const pg of sitePages(contact)) {
+    const d = join(out, pg.slug); mkdirSync(d, { recursive: true });
+    const url = `${SITE}/${pg.slug}/`;
+    writeFileSync(join(d, 'index.html'), head(pg.title, pg.desc, url) + pg.body + foot);
+    extra.push(url);
+  }
+  for (const [f, body] of Object.entries(sitemaps(games, undefined, extra))) writeFileSync(join(out, f), body);
   console.log(`seo-pages: ${games.length} oyun sayfası + sitemap`);
   return games.length;
 }

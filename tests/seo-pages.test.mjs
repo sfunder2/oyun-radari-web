@@ -31,5 +31,6 @@ test('build writes pages and a sitemap for the committed data', () => {
   const n = build(out, new URL('../data/seo-games.json', import.meta.url).pathname);
   assert.ok(n >= 100);
   assert.ok(existsSync(join(out, 'oyun', 'index.html')));
-  assert.equal((readFileSync(join(out, 'sitemap.xml'), 'utf8').match(/<loc>/g) || []).length, n + 2);
+  assert.equal((readFileSync(join(out, 'sitemap.xml'), 'utf8').match(/<loc>/g) || []).length, n + 4);
+  assert.ok(existsSync(join(out, 'gizlilik', 'index.html')) && existsSync(join(out, 'hakkinda', 'index.html')));
 });
