@@ -20,7 +20,8 @@ test('sitemap splits into an index above 45000 urls', () => {
   assert.ok(Object.values(f).every((x) => (x.match(/<loc>/g) || []).length <= 50000));
 });
 test('game page has canonical, price and valid JSON-LD', () => {
-  const html = gamePage({ slug: 'x', n: 'X <b>', i: null, d: '2026-12-01', o: [['epic', 100, 200, 50], ['gog', 150, null, 0]] });
+  const html = gamePage({ slug: 'x', n: 'X <b>', i: null, d: '2026-12-01', o: [['epic', 100, 200, 50, 'https://store.example/x'], ['gog', 150, null, 0, 'javascript:alert(1)']] });
+  assert.ok(html.includes('rel="sponsored nofollow noopener"') && !html.includes('javascript:'));
   assert.ok(html.includes('rel="canonical" href="https://oyunradari.com/oyun/x/"'));
   assert.ok(!html.includes('X <b>'));
   for (const m of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)) JSON.parse(m[1]);
@@ -31,6 +32,6 @@ test('build writes pages and a sitemap for the committed data', () => {
   const n = build(out, new URL('../data/seo-games.json', import.meta.url).pathname);
   assert.ok(n >= 100);
   assert.ok(existsSync(join(out, 'oyun', 'index.html')));
-  assert.equal((readFileSync(join(out, 'sitemap.xml'), 'utf8').match(/<loc>/g) || []).length, n + 4 + (JSON.parse(readFileSync(new URL('../data/site.json', import.meta.url), 'utf8')).contactEmail ? 1 : 0));
-  assert.ok(existsSync(join(out, 'gizlilik', 'index.html')) && existsSync(join(out, 'hakkinda', 'index.html')));
+  assert.equal((readFileSync(join(out, 'sitemap.xml'), 'utf8').match(/<loc>/g) || []).length, n + 5 + (JSON.parse(readFileSync(new URL('../data/site.json', import.meta.url), 'utf8')).contactEmail ? 1 : 0));
+  assert.ok(existsSync(join(out, 'indirimler', 'index.html')) && existsSync(join(out, 'gizlilik', 'index.html')) && existsSync(join(out, 'hakkinda', 'index.html')));
 });
