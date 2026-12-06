@@ -38,3 +38,19 @@ test('every rule is scoped to the detail dialog or an own class', () => {
     assert.match(part.trim(), /game-detail|\.dx-|html\.dx-lb-open|:root\[data-ui=sade\] \.(dx-|game-detail|modal)|\.infoblock\[data-dx-req\]|\.similar\[data-dx|\.pricecompare|^\.game-detail|^\.dx|^body \.|^\.modal\.game-detail|^\.dx-/, part);
   }
 });
+
+test('detail calm layer: loaded, uses capture-phase clicks and keeps state outside re-rendered nodes', () => {
+  const calm = readFileSync(new URL('../assets/detail-calm-20261206.js', import.meta.url), 'utf8');
+  assert.match(html, /assets\/detail-calm-20261206\.css/);
+  assert.match(html, /assets\/detail-calm-20261206\.js/);
+  assert.match(calm, /\}, true\)/);
+  assert.match(calm, /radar-detail/);
+});
+
+test('fırsatlar cards open the detail directly through the app opener', () => {
+  const m = readFileSync(new URL('../assets/masaustu-20261205.js', import.meta.url), 'utf8');
+  const bundle = readFileSync(new URL('../assets/index-BplIVz6G.js', import.meta.url), 'utf8');
+  assert.match(bundle, /window\.__rdOpen=e=>Et\(Ur\(e\)\)/);
+  assert.match(m, /window\.__rdOpen/);
+  assert.match(m, /wire\(a,x\.name,x\.url,x\)/);
+});

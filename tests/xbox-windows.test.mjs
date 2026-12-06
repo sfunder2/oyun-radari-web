@@ -17,7 +17,7 @@ test('Xbox Windows Store maps to the Xbox market with the pc device filter', () 
 });
 
 test('bundle URL is cache-busted for the new option', () => {
-  assert.match(html, /index-BplIVz6G\.js\?v=xboxpc-20261121/);
+  assert.match(html, /index-BplIVz6G\.js\?v=xboxpc-20261206/);
 });
 
 test('v50 migration patches the exact fragments the live search functions use', () => {
