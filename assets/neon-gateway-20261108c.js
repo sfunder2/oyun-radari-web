@@ -83,8 +83,20 @@ function macminiEligible(url, init) {
 
 // Mac mini kapalıyken istekler askıda kalıp katalogu boş bırakmasın: kısa zaman aşımı + kısa süreli devre kesici.
 let macminiDownUntil = 0;
+const isSearchRpc = (url, init) => /\/rpc\/search_/.test(url) && (init?.method || 'GET').toUpperCase() === 'POST';
+// Yedek (Supabase) boş sonuç dönerse bu "oyun yok" değil "veri kaynağı yok" demektir: sayfa boş liste yerine hata + "Tekrar dene" göstersin.
+async function fallbackSearch(realFetch, input, init) {
+  const r = await realFetch(input, init);
+  if (!r.ok) return r;
+  const t = (await r.clone().text().catch(() => '')).trim();
+  if (/"total"\s*:\s*0\b/.test(t) && /"items"\s*:\s*\[\s*\]/.test(t) && !/"query"\s*:\s*"[^"]+"/.test(t)) {
+    return new Response(JSON.stringify({ message: 'Katalog kaynağına ulaşılamadı.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+  }
+  return r;
+}
 async function macminiCall(realFetch, input, url, init) {
-  if (Date.now() < macminiDownUntil && !macminiAdminRpc(url, init)) return null; // yönetici RPC'lerinin Supabase yedeği yok, hep dene
+  // Katalog/arama RPC'leri devre kesiciyi yok sayar: Supabase'teki yedek veri dondurulmuş (search_market orada boş döner), o yüzden Mac mini'yi her seferinde dene.
+  if (Date.now() < macminiDownUntil && !macminiAdminRpc(url, init) && !isSearchRpc(url, init)) return null; // yönetici RPC'lerinin Supabase yedeği yok, hep dene
   const headers = new Headers(init?.headers);
   headers.set('Authorization', 'Bearer ' + MACMINI_ANON_KEY);
   headers.delete('apikey'); // Supabase anahtarı Mac mini'ye gönderilmez
@@ -92,7 +104,7 @@ async function macminiCall(realFetch, input, url, init) {
   const userSignal = init?.signal;
   const onAbort = () => ctl.abort();
   if (userSignal) { if (userSignal.aborted) ctl.abort(); else userSignal.addEventListener('abort', onAbort, { once: true }); }
-  const timer = setTimeout(() => ctl.abort(), 6000);
+  const timer = setTimeout(() => ctl.abort(), isSearchRpc(url, init) ? 15000 : 6000);
   try {
     const r = await realFetch(MACMINI_API + url.slice(SUPABASE_REST.length), { ...init, headers, credentials: 'omit', signal: ctl.signal });
     if (r.status < 500 && r.status !== 401) {
@@ -213,6 +225,7 @@ export function install(realFetch = globalThis.fetch) {
       const r = await macminiCall(realFetch, input, url, init);
       if (r) return r;
       if (macminiAdminRpc(url, init)) return new Response(JSON.stringify({ message: 'Mac mini sağlık verisi alınamadı.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+      if (isSearchRpc(url, init)) return fallbackSearch(realFetch, input, init);
       return realFetch(input, init);
     }
     if (url.startsWith(SUPABASE_AUTH) && neonEnabled()) return authCall(realFetch, url, init);

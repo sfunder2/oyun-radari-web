@@ -3,7 +3,7 @@
 // network first. Mutable assets revalidate; only generated content-hashed CSS is cache-first.
 // The last good public page shell is cached, so the app opens
 // offline with the offline bar instead of a browser error. Also handles Web Push notifications.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = 'radar-shell-' + VERSION;
 const STATIC = 'radar-static-' + VERSION;
 const BASE = '/';
