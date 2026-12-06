@@ -13,7 +13,7 @@ run('build-perf.mjs');
 const out = join(root, 'dist');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
-for (const f of ['index.html', '404.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'robots.txt', 'sitemap.xml', 'assets', 'icons']) {
+for (const f of ['index.html', '404.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'robots.txt', 'ads.txt', 'sitemap.xml', 'assets', 'icons']) {
   if (existsSync(join(root, f))) cpSync(join(root, f), join(out, f), { recursive: true });
 }
 // Oyun başına statik SEO sayfaları + sitemap (data/seo-games.json). Hata derlemeyi bozmasın.
