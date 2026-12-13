@@ -8,7 +8,7 @@ const NAMES = ['Resident Evil 4 PS4 & PS5', 'Resident Evil 4 PS4 & PS5 ', 'Hades
   'God of War Ragnarök PS4 & PS5', 'Roguebook - Deluxe Edition Xbox Series X|S & Xbox One', 'Mortal Kombat 1 Premium Edition PS5', 'PlayStation Plus Essential', 'FIFA 23 PS4™ & PS5™'];
 
 test('görünen ad temizliği scripts/titles.mjs cleanTitle ile aynı', () => {
-  for (const n of NAMES) assert.equal(cleanDisplayName(n), cleanTitle(n) || n, n);
+  for (const n of NAMES) assert.equal(cleanDisplayName(n), cleanTitle(n).replace(/[\s|]+$/, '') || n, n);
 });
 
 test('platform ekleri gider, sürüm adları kalır', () => {
@@ -18,6 +18,15 @@ test('platform ekleri gider, sürüm adları kalır', () => {
   assert.equal(cleanDisplayName('Elden Ring Deluxe Edition'), 'Elden Ring Deluxe Edition');
   assert.equal(cleanDisplayName('PC Building Simulator'), 'PC Building Simulator');
   assert.equal(cleanDisplayName('PlayStation Plus Essential'), 'PlayStation Plus Essential');
+});
+
+test('| ayracı ve ® işareti', () => {
+  assert.equal(cleanDisplayName('GRIS | PS4 & PS5'), 'GRIS');
+  assert.equal(cleanDisplayName('Shadow Warrior 3: Definitive Edition | PS4 & PS5'), 'Shadow Warrior 3: Definitive Edition');
+  assert.equal(cleanDisplayName('Fall Guys: PlayStation®Plus Foolish Beans Paketi PS4 & PS5'), 'Fall Guys: PlayStation Plus Foolish Beans Paketi');
+  assert.equal(cleanDisplayName('Xbox Series X|S için The Quarry'), 'The Quarry');
+  assert.equal(cleanDisplayName('Windows 10 için Yakuza 6: The Song of Life'), 'Yakuza 6: The Song of Life');
+  assert.equal(cleanDisplayName('Warhammer 40,000: Inquisitor - Martyr | Mind Plague'), 'Warhammer 40,000: Inquisitor - Martyr | Mind Plague');
 });
 
 test('iç içe yanıtta yalnız name alanları temizlenir', () => {

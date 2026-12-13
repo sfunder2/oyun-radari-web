@@ -18,13 +18,17 @@ export const CLEAN_RULES = [
   [String.raw`[\s\-–—:]+$`, '', ''],
 ];
 const RULES = CLEAN_RULES.map(([p, r, f]) => [new RegExp(p, f + 'i'), r]);
-const QUICK = /ps\s?[45]|playstation|xbox|windows|\bwin\b|\bpc\b|switch|game\s+preview|early\s+access|[iİ]zleme/i;
+const QUICK = /için|ps\s?[45]|playstation|xbox|windows|\bwin\b|\bpc\b|switch|game\s+preview|early\s+access|[iİ]zleme/i;
+
+// Türkçe Xbox/Windows mağaza adları: "Xbox Series X|S için The Quarry" → "The Quarry" (title_key'de yok; yalnız görünüm).
+const PREFIX = new RegExp(String.raw`^${phrase(PLAT)}\s+için\s+`, 'i');
 
 export function cleanDisplayName(name) {
   if (typeof name !== 'string' || !QUICK.test(name)) return name;
-  let s = name.replace(/[™®©]/g, '');
+  // "PlayStation®Plus" gibi harfler arasındaki işaret boşluk olur, diğerleri atılır.
+  let s = name.replace(/(?<=\p{L})[™®©](?=\p{L})/gu, ' ').replace(/[™®©]/g, '');
   for (const [re, r] of RULES) s = s.replace(re, r);
-  s = s.trim();
+  s = s.replace(PREFIX, '').replace(/[\s|]+$/, '').trim(); // "GRIS | PS4 & PS5" → "GRIS" (| ayracı titles.mjs'te yok, anahtar etkilenmez)
   return s.length >= 2 ? s : name; // ad tamamen silinirse özgün adı koru
 }
 
