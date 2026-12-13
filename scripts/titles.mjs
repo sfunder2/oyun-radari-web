@@ -5,7 +5,7 @@ import {norm} from './ps-store.mjs';
 
 // Tek bir platform adı: PS4/PS5, PlayStation 4/5, Xbox One/Series X|S, Windows, PC, Nintendo Switch.
 // "PlayStation Plus" ya da "PlayStation VR" gibi ürünler eşleşmez (rakam zorunlu).
-const PLAT=String.raw`(?:ps\s?[45](?:\s?pro)?|playstation\s?[45]|xbox\s+series\s+(?:x\s*[|/]\s*s|s\s*[|/]\s*x|x|s)|xbox\s+series|xbox\s+one(?:\s+x)?|xbox\s+xsx|xbox|windows(?:\s+(?:10|11|pc))?|win|pc|nintendo\s+switch(?:\s*2)?)`;
+const PLAT=String.raw`(?:ps\s?[45](?:\s?pro)?|playstation\s?[45]|xbox\s+series\s+(?:x\s*[|/]\s*s|s\s*[|/]\s*x|x|s)|xbox\s+series|xbox\s+one(?:\s+x)?|xbox\s+xsx|xbox|windows(?:\s*(?:10|11)|\s+pc)?|win|pc|nintendo\s+switch(?:\s*2)?)`;
 const CONSOLE=String.raw`(?:ps\s?[45]|playstation\s?[45]|xbox\s+series\s+(?:x\s*[|/]\s*s|s\s*[|/]\s*x|x|s)|xbox\s+one)`;
 const JOIN=String.raw`\s*(?:&|/|\+|,|\||\bve\b|\band\b|\bund\b|\bile\b)\s*`;
 const TAIL=String.raw`(?:\s+(?:edition|version|surumu|sürümü|only))?`;
@@ -13,6 +13,8 @@ const phrase=p=>String.raw`(?:for\s+)?${p}(?:${JOIN}${p})*${TAIL}`;
 
 // Sırayla uygulanan kurallar [desen, yerine, bayrak]. Hepsi büyük/küçük harf duyarsızdır.
 export const CLEAN_RULES=[
+ // Türkçe Xbox/Windows mağaza adları: "Xbox Series X|S için The Quarry", "Windows 10 için Yakuza 6" (baştaki platform)
+ [String.raw`^${phrase(PLAT)}\s+için\s+`,'',''],
  // "(Xbox One & Xbox Series X|S)", "(Windows)", "(PC)", "(PlayStation 5)", "(Switch)", "(Game Preview)"
  [String.raw`[(\[]\s*(?:${phrase(String.raw`(?:${PLAT}|switch)`)}|game\s+preview|oyun\s+(?:o|ö)n\s+[iİ]zleme|early\s+access)\s*[)\]]`,' ','g'],
  // " - Windows Edition", ": Xbox One Edition", " for Windows 10", " – PS4 & PS5" (yalnız sonda)

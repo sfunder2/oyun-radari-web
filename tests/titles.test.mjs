@@ -32,7 +32,13 @@ test('farklı ürünler ayrı kalır',()=>{
 });
 
 test('veritabanı göçü titles.mjs ile aynı radar_title_key fonksiyonunu içerir',()=>{
- const sql=readFileSync(new URL('../supabase/schema-v44-oyun-anahtari.sql',import.meta.url),'utf8');
- assert.ok(sql.includes(titleKeySql()),'node scripts/title-key-sql.mjs çıktısını schema-v44 dosyasına yeniden yapıştır');
+ const sql=readFileSync(new URL('../supabase/schema-v62-baslik-on-eki.sql',import.meta.url),'utf8');
+ assert.ok(sql.includes(titleKeySql()),'node scripts/title-key-sql.mjs çıktısını schema-v62 dosyasına yeniden yapıştır');
  assert.ok(!titleKeySql().includes(String.raw`\b`),'Postgres kelime sınırı \\y olmalı');
+});
+
+test('Türkçe "X için Oyun" ve Windows10 biçimleri aynı oyunun anahtarına iner',()=>{
+ assert.equal(titleKey('Xbox Series X|S için The Quarry'),titleKey('The Quarry'));
+ assert.equal(titleKey('Windows 10 için Yakuza 6: The Song of Life'),titleKey('Yakuza 6: The Song of Life'));
+ assert.equal(titleKey('Vzerthos: The Heir of Thunder (For Windows10)'),'vzerthos the heir of thunder');
 });
