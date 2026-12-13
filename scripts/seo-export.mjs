@@ -3,6 +3,7 @@
 // Kullanım: node scripts/seo-export.mjs [adet=1000]
 //   SEO_API (varsayılan Mac mini adresi) ve SEO_ANON_KEY (varsayılan: neon-gateway içindeki herkese açık anahtar) ile değiştirilebilir.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { cleanTitle } from './titles.mjs';
 const API = (process.env.SEO_API || 'https://arif-mac-mini.tail34cd8a.ts.net/rest/v1/').replace(/\/?$/, '/');
 const gw = readFileSync(new URL('../assets/neon-gateway-20261108c.js', import.meta.url), 'utf8');
 const KEY = process.env.SEO_ANON_KEY || (gw.match(/MACMINI_ANON_KEY = '([^']+)'/) || [])[1];
@@ -34,7 +35,7 @@ const offers = [...store, ...ps.map((p) => ({ ...p, platform: 'playstation' }))]
 const byTitle = new Map();
 for (const o of offers) {
   let t = byTitle.get(o.title_key); if (!t) byTitle.set(o.title_key, t = { k: o.title_key, names: [], img: null, best: new Map(), d: '' });
-  t.names.push(o.name); if (!t.img && o.image) t.img = o.image;
+  t.names.push(cleanTitle(o.name)); if (!t.img && o.image) t.img = o.image;
   const day = String(o.checked_at || '').slice(0, 10); if (day > t.d) t.d = day;
   const cur = t.best.get(o.platform); if (!cur || +o.price < +cur.price) t.best.set(o.platform, o);
 }
