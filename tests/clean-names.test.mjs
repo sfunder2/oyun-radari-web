@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanTitle } from '../scripts/titles.mjs';
-import { cleanDisplayName, cleanPayload, install } from '../assets/temiz-ad-20261213.js';
+import { cleanDisplayName, cleanPayload, cleanFavorites, install } from '../assets/temiz-ad-20261213.js';
 
 const NAMES = ['Resident Evil 4 PS4 & PS5', 'Resident Evil 4 PS4 & PS5 ', 'Hades (PS4™ ve PS5™)', 'Forza Horizon 5 (Windows)', 'Halo (Xbox One+Xbox Series+Windows)',
   'Goat Simulator 3 – Starter Edition: Windows Edition', 'MLB® The Show™ 22 Xbox One', 'Grounded 2 (Game Preview)', 'Elden Ring Deluxe Edition', 'Dead Space Remake', 'PC Building Simulator',
@@ -47,4 +47,13 @@ test('fetch sarmalayıcı katalog yanıtlarını temizler, diğerlerine dokunmaz
     const b = await globalThis.fetch('https://x.test/rest/v1/favorites?select=*');
     assert.equal((await b.json())[0].name, 'Resident Evil 4 PS4 & PS5');
   } finally { globalThis.fetch = saved; }
+});
+
+test('kayıtlı favorilerdeki adlar temizlenir', () => {
+  const m = new Map([['radar-fav-v3', JSON.stringify([{ id: 'a', name: 'Resident Evil 4 PS4 & PS5', status: 'wish' }, { id: 'b', name: 'Hades' }])]]);
+  cleanFavorites({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) });
+  const l = JSON.parse(m.get('radar-fav-v3'));
+  assert.equal(l[0].name, 'Resident Evil 4');
+  assert.equal(l[0].status, 'wish');
+  assert.equal(l[1].name, 'Hades');
 });
